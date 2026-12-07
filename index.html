@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscrição</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="config.js"></script>
+<script src="lib/qrcode-generator.js"></script>
+<script src="api.js"></script>
+</head>
+<body>
+<div id="faixaDemo" class="demo oculto">Modo demonstração — os dados ficam só neste navegador. Configure o Supabase em <code>config.js</code> para usar de verdade.</div>
+
+<header class="topo">
+  <div class="conteudo">
+    <small>Inscrição</small>
+    <h1 id="evNome"></h1>
+    <p class="tema" id="evTema"></p>
+    <div class="meta"><span id="evData"></span><span id="evLocal"></span></div>
+  </div>
+</header>
+
+<main>
+  <!-- FORMULÁRIO -->
+  <section id="telaForm" class="cartao">
+    <h2>Faça sua inscrição</h2>
+    <p class="sub" id="evSobre"></p>
+    <div id="erroForm" class="aviso erro oculto" role="alert"></div>
+
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>Seus dados</legend>
+        <label class="campo"><span>Nome completo</span><input type="text" name="nome" autocomplete="name" required></label>
+        <label class="campo"><span>E-mail</span><input type="email" name="email" autocomplete="email" required></label>
+        <label class="campo"><span>Telefone / WhatsApp</span><input type="tel" name="telefone" autocomplete="tel" placeholder="(00) 00000-0000" required></label>
+        <label class="campo"><span>Instituição / organização <i>(opcional)</i></span><input type="text" name="instituicao" autocomplete="organization"></label>
+        <div class="linha2">
+          <label class="campo"><span>Município</span><input type="text" name="municipio" autocomplete="address-level2"></label>
+          <label class="campo"><span>UF</span>
+            <select name="uf"><option value=""></option></select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Escolha um Grupo de Trabalho (GT)</legend>
+        <div id="oficinas" class="oficinas"><p class="sub">Carregando oficinas…</p></div>
+      </fieldset>
+
+      <label class="aceite">
+        <input type="checkbox" name="consentimento">
+        <span>Autorizo o uso dos meus dados para fins de organização e credenciamento deste evento, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</span>
+      </label>
+      <br>
+      <button class="btn largo" id="btnEnviar" type="submit">Concluir inscrição</button>
+    </form>
+    <p class="rodape">Já se inscreveu? <button class="link" id="irRecuperar" type="button">Recuperar meu QR code</button></p>
+  </section>
+
+  <!-- RECUPERAR -->
+  <section id="telaRecuperar" class="cartao oculto">
+    <h2>Recuperar meu QR code</h2>
+    <p class="sub">Informe o e-mail da inscrição e os 4 últimos dígitos do telefone.</p>
+    <div id="erroRec" class="aviso erro oculto" role="alert"></div>
+    <form id="formRec" novalidate>
+      <label class="campo"><span>E-mail</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="campo"><span>4 últimos dígitos do telefone</span><input type="text" name="final" inputmode="numeric" maxlength="4" pattern="\d{4}" required></label>
+      <button class="btn largo" id="btnRec" type="submit">Buscar inscrição</button>
+    </form>
+    <p class="rodape"><button class="link" id="voltarForm" type="button">← Voltar para a inscrição</button></p>
+  </section>
+
+  <!-- COMPROVANTE COM QR -->
+  <section id="telaQR" class="cartao centro oculto">
+    <h2 id="qrTitulo">Inscrição confirmada!</h2>
+    <p class="sub">Apresente este QR code no credenciamento para retirar seu material. Ele vale para <strong>uma única retirada</strong>.</p>
+    <div class="qr-area">
+      <canvas id="qrCanvas" aria-label="QR code da inscrição"></canvas>
+      <div class="codigo" id="qrCodigo"></div>
+      <div id="qrStatus"></div>
+    </div>
+    <div class="dados">
+      <div><span>Participante</span><span id="qrNome"></span></div>
+      <div><span>GT</span><span id="qrOficina"></span></div>
+      <div><span>Evento</span><span id="qrEvento"></span></div>
+    </div>
+    <div class="acoes">
+      <button class="btn" id="btnBaixar" type="button">Baixar QR code</button>
+      <button class="btn sec" id="btnImprimir" type="button">Imprimir</button>
+    </div>
+    <p class="rodape">Dica: tire um print desta tela ou baixe a imagem. Se perder, use “Recuperar meu QR code”.<br>
+      <button class="link nao-imprimir" id="novaInscricao" type="button">Fazer outra inscrição</button></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  const cfg = window.EVENTO_CONFIG, $ = (id) => document.getElementById(id), { esc } = UTIL;
+  document.title = "Inscrição — " + cfg.nome;
+  $("evNome").textContent = cfg.nome;
+  if (cfg.tema) $("evTema").textContent = cfg.tema; else $("evTema").remove(); $("evData").textContent = cfg.data;
+  $("evLocal").textContent = cfg.local; $("evSobre").textContent = cfg.sobre;
+  if (API.DEMO) $("faixaDemo").classList.remove("oculto");
+
+  const ufs = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
+  document.querySelector("select[name=uf]").insertAdjacentHTML("beforeend", ufs.map((u) => `<option>${u}</option>`).join(""));
+
+  const telas = ["telaForm", "telaRecuperar", "telaQR"];
+  function mostra(t) { telas.forEach((x) => $(x).classList.toggle("oculto", x !== t)); window.scrollTo({ top: 0 }); }
+  function erroEm(el, msg) { el.textContent = msg; el.classList.toggle("oculto", !msg); if (msg) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+
+  // máscara simples de telefone
+  document.querySelector("input[name=telefone]").addEventListener("input", (e) => {
+    const d = e.target.value.replace(/\D/g, "").slice(0, 11);
+    e.target.value = d.length > 10 ? `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`
+                   : d.length > 6 ? `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`
+                   : d.length > 2 ? `(${d.slice(0,2)}) ${d.slice(2)}` : d;
+  });
+
+  async function carregaOficinas() {
+    const box = $("oficinas");
+    try {
+      const lista = await API.listarOficinas();
+      const marcada = (document.querySelector("input[name=oficina]:checked") || {}).value;
+      box.innerHTML = lista.map((o) => {
+        const esg = o.restantes <= 0;
+        const txt = esg ? "Vagas esgotadas" : (o.restantes === 1 ? "1 vaga restante" : o.restantes + " vagas restantes");
+        return `<label class="oficina${esg ? " esgotada" : ""}">
+          <input type="radio" name="oficina" value="${esc(o.id)}" ${esg ? "disabled" : ""} ${marcada === o.id && !esg ? "checked" : ""}>
+          <span><strong>${esc(o.nome)}</strong>${o.descricao ? `<p>${esc(o.descricao)}</p>` : ""}<span class="vagas">${txt}</span></span>
+        </label>`;
+      }).join("");
+    } catch (e) {
+      box.innerHTML = `<div class="aviso erro">Não foi possível carregar os GTs. <button class="link" type="button" id="tentaOf">Tentar de novo</button></div>`;
+      $("tentaOf").onclick = carregaOficinas;
+    }
+  }
+
+  let atual = null;
+  function mostraQR(d, titulo) {
+    atual = d;
+    $("qrTitulo").textContent = titulo;
+    UTIL.desenhaQR($("qrCanvas"), d.codigo, 320);
+    $("qrCodigo").textContent = UTIL.formataCodigo(d.codigo);
+    $("qrNome").textContent = d.nome; $("qrOficina").textContent = d.oficina; $("qrEvento").textContent = cfg.nome;
+    $("qrStatus").innerHTML = d.credenciado_em
+      ? `<span class="selo ok">Material já retirado em ${esc(UTIL.dataHora(d.credenciado_em))}</span>` : "";
+    try { localStorage.setItem("evento_minha_inscricao", JSON.stringify({ codigo: d.codigo, nome: d.nome, oficina: d.oficina })); } catch {}
+    mostra("telaQR");
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), d = Object.fromEntries(f.entries());
+    d.consentimento = f.get("consentimento") === "on";
+    if (!d.oficina) return erroEm($("erroForm"), "Escolha um GT.");
+    erroEm($("erroForm"), ""); $("btnEnviar").disabled = true; $("btnEnviar").textContent = "Enviando…";
+    try {
+      const r = await API.inscrever(d);
+      e.target.reset();
+      mostraQR(r, "Inscrição confirmada!");
+    } catch (err) {
+      erroEm($("erroForm"), err.message);
+      if (err.codigo === "OFICINA_ESGOTADA") carregaOficinas();
+    } finally { $("btnEnviar").disabled = false; $("btnEnviar").textContent = "Concluir inscrição"; }
+  });
+
+  $("formRec").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target).entries());
+    erroEm($("erroRec"), ""); $("btnRec").disabled = true;
+    try { mostraQR(await API.recuperar(f.email, f.final), "Sua inscrição"); e.target.reset(); }
+    catch (err) { erroEm($("erroRec"), err.message); }
+    finally { $("btnRec").disabled = false; }
+  });
+
+  $("irRecuperar").onclick = () => mostra("telaRecuperar");
+  $("voltarForm").onclick = () => { mostra("telaForm"); carregaOficinas(); };
+  $("novaInscricao").onclick = () => { mostra("telaForm"); carregaOficinas(); };
+  $("btnImprimir").onclick = () => window.print();
+  $("btnBaixar").onclick = () => {
+    // gera uma imagem com QR + nome + código, boa para guardar no celular
+    const qr = $("qrCanvas"), W = 600, c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = W; c.height = 820;
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height);
+    x.fillStyle = "#123b26"; x.fillRect(0, 0, W, 110);
+    x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "bold 30px system-ui, sans-serif";
+    x.fillText(cfg.nome, W / 2, 50, W - 40); x.font = "20px system-ui, sans-serif"; x.fillText(cfg.data, W / 2, 85, W - 40);
+    x.imageSmoothingEnabled = false; x.drawImage(qr, 90, 140, 420, 420);
+    x.fillStyle = "#1c2420"; x.font = "bold 34px ui-monospace, Menlo, monospace"; x.fillText(UTIL.formataCodigo(atual.codigo), W / 2, 610);
+    x.font = "bold 26px system-ui, sans-serif"; x.fillText(atual.nome, W / 2, 670, W - 40);
+    x.font = "22px system-ui, sans-serif"; x.fillStyle = "#5b675f"; x.fillText(atual.oficina, W / 2, 710, W - 40);
+    x.font = "18px system-ui, sans-serif"; x.fillText("Válido para uma única retirada de material", W / 2, 780);
+    const a = document.createElement("a"); a.download = "qrcode-inscricao-" + atual.codigo + ".png"; a.href = c.toDataURL("image/png"); a.click();
+  };
+
+  carregaOficinas();
+})();
+</script>
+</body>
+</html>

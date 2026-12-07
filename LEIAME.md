@@ -1,0 +1,44 @@
+# Sistema de inscrição e credenciamento
+
+Duas páginas estáticas e um banco no Supabase:
+
+| Arquivo | Para quem | O que faz |
+|---|---|---|
+| `index.html` | Público | Formulário de inscrição com escolha de 1 entre 3 oficinas (com limite de vagas), gera o QR code e permite recuperá-lo depois |
+| `credenciamento.html` | Equipe (com PIN) | Lê o QR pela câmera do celular, libera a retirada **uma única vez** e tem um painel com a lista, os números por oficina e a exportação em CSV |
+| `config.js` | Você | Nome, data e local do evento, chaves do Supabase |
+| `supabase.sql` | Você | Cria tabelas e funções; aqui ficam as oficinas, as vagas e o PIN |
+
+## Testar agora (modo demonstração)
+
+Sem configurar nada, abra `index.html` num servidor local (`python3 -m http.server` na pasta) e use `credenciamento.html` com o PIN **1234**. Os dados ficam só no navegador, então isso serve apenas para testar.
+
+## Colocar no ar
+
+1. **Supabase.** Crie um projeto (o plano gratuito basta). Abra `supabase.sql` e ajuste no final as três oficinas (nome, descrição, vagas) e o **PIN da equipe** (use algo longo, por exemplo `credenciamento-semana-ater-2026`). Cole o arquivo no **SQL Editor** e clique em **Run**. Você pode rodar de novo sempre que mudar oficinas ou PIN, porque nada é apagado.
+2. **config.js.** Preencha nome, data e local do evento. Em *Project Settings → API* (ou *API Keys*), copie a **URL do projeto** e a chave **pública** (`anon` ou `sb_publishable_…`) para `SUPABASE_URL` e `SUPABASE_KEY`. **Nunca** use a `service_role`/secret.
+3. **Publicar.** Suba a pasta para um repositório no GitHub, **menos o `supabase.sql`**, que contém o PIN da equipe e não pode ficar num repositório público, e ative o **GitHub Pages** (Settings → Pages → branch `main`, pasta raiz). Links:
+   - Inscrição: `https://SEU-USUARIO.github.io/REPO/`
+   - Equipe: `https://SEU-USUARIO.github.io/REPO/credenciamento.html` (não divulgue)
+
+   A câmera só funciona em **https**, e o GitHub Pages já serve assim.
+
+## No dia do evento
+
+- Cada pessoa da equipe abre `credenciamento.html` no celular, informa o próprio nome e o PIN e toca em **Ligar câmera**.
+- **Tela verde**: entregar o material. **Tela vermelha**: o QR já foi usado (aparecem a hora e quem validou). **Tela cinza**: o código não existe.
+- Vários celulares podem validar ao mesmo tempo. O banco garante que o mesmo QR nunca é liberado duas vezes, mesmo que seja lido em dois aparelhos no mesmo instante.
+- Se a câmera falhar, digite o código impresso abaixo do QR.
+- Entregou errado? Use **Desfazer** no painel e o QR volta a valer.
+
+## Segurança e LGPD
+
+- As tabelas ficam fechadas: o site só usa funções específicas. O público consegue inscrever-se e recuperar o próprio QR (com e-mail e os 4 últimos dígitos do telefone), e mais nada.
+- Lista, validação e exportação exigem o PIN da equipe. Para trocar o PIN, altere no fim do `supabase.sql` e rode de novo; quem estiver logado será desconectado.
+- Depois do evento, exporte o CSV e, se for o caso, apague os dados no Supabase (`truncate public.inscricoes;`).
+
+## Ajustes comuns
+
+- **Mudar as vagas com inscrições em andamento:** use o campo **Vagas** de cada GT no **Painel** do credenciamento. A mudança vale na hora. Atenção: rodar o `supabase.sql` de novo volta as vagas para os números do arquivo.
+- **Mais ou menos oficinas:** acrescente ou remova linhas nesse mesmo bloco. O formulário se ajusta sozinho.
+- **Novos campos no formulário:** é preciso mexer em `index.html`, `api.js` e na função `inscrever` do SQL.

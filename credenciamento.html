@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Credenciamento</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="lib/html5-qrcode.min.js"></script>
+<style>
+  .topo { padding-bottom: 64px; }
+  .abas { display: flex; gap: 6px; margin-top: 16px; }
+  .abas button { font: inherit; font-weight: 700; border: 0; border-radius: 8px 8px 0 0; padding: 10px 18px; cursor: pointer; background: rgba(255,255,255,.12); color: #fff; }
+  .abas button.ativa { background: #fff; color: var(--verde-escuro); }
+  .sair { float: right; color: #fff; opacity: .8; font-size: 14px; }
+  #leitor { width: 100%; max-width: 420px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: #000; min-height: 240px; }
+  #leitor video { width: 100% !important; display: block; }
+  .manual { display: flex; gap: 8px; margin-top: 16px; }
+  .manual input { text-transform: uppercase; font-family: ui-monospace, Menlo, monospace; letter-spacing: .05em; }
+  .resultado { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; text-align: center; color: #fff; }
+  .resultado.ok { background: #157f3c; }
+  .resultado.usado { background: #b42318; }
+  .resultado.invalido { background: #4a4f4c; }
+  .resultado .icone { font-size: 84px; line-height: 1; font-weight: 800; }
+  .resultado h2 { font-size: clamp(28px, 7vw, 44px); margin: 12px 0 4px; }
+  .resultado .nome { font-size: clamp(22px, 5vw, 30px); font-weight: 700; margin: 18px 0 4px; }
+  .resultado .det { font-size: 18px; opacity: .92; }
+  .resultado .btn { margin-top: 32px; background: #fff; color: #1c2420; font-size: 18px; padding: 16px 40px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat { background: var(--fundo); border-radius: 10px; padding: 12px; }
+  .stat b { display: block; font-size: 26px; line-height: 1.1; }
+  .stat span { font-size: 13px; color: var(--suave); }
+  .barra-of { margin-bottom: 10px; font-size: 14px; }
+  .barra-of .t { display: flex; justify-content: space-between; gap: 10px; }
+  .barra { height: 8px; background: #e6ebe7; border-radius: 99px; overflow: hidden; margin-top: 4px; display: flex; }
+  .barra i { display: block; height: 100%; }
+  .vagas-form { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--suave); }
+  .vagas-form input { width: 80px; padding: 5px 8px; margin-left: 4px; }
+  .vagas-msg { color: var(--ok); font-weight: 600; }
+  .barra-of { padding-bottom: 10px; border-bottom: 1px solid var(--linha); }
+  .barra .cred { background: var(--verde); } .barra .insc { background: #9fc3ad; }
+  .ferramentas { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 12px; }
+  .ferramentas input { flex: 1; min-width: 180px; }
+  .tabela { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  td small { color: var(--suave); }
+  main.largo { max-width: 980px; }
+</style>
+</head>
+<body>
+<div id="faixaDemo" class="demo oculto">Modo demonstração — PIN de teste: <b id="pinDemo"></b></div>
+
+<header class="topo">
+  <div class="conteudo" id="topoConteudo">
+    <a href="#" class="sair oculto" id="sair">Sair</a>
+    <small>Credenciamento</small>
+    <h1 id="evNome"></h1>
+    <div class="meta"><span id="operadorInfo"></span></div>
+    <div class="abas oculto" id="abas">
+      <button class="ativa" data-aba="abaLeitor">Leitor de QR</button>
+      <button data-aba="abaPainel">Painel</button>
+    </div>
+  </div>
+</header>
+
+<main id="principal">
+  <!-- LOGIN -->
+  <section id="telaLogin" class="cartao">
+    <h2>Acesso da equipe</h2>
+    <p class="sub">Informe o PIN do credenciamento e seu nome (fica registrado em cada retirada).</p>
+    <div id="erroLogin" class="aviso erro oculto" role="alert"></div>
+    <form id="formLogin">
+      <label class="campo"><span>Seu nome</span><input type="text" name="operador" required></label>
+      <label class="campo"><span>PIN da equipe</span><input type="password" name="pin" required></label>
+      <button class="btn largo" id="btnLogin">Entrar</button>
+    </form>
+  </section>
+
+  <!-- LEITOR -->
+  <section id="abaLeitor" class="cartao oculto">
+    <h2>Ler QR code</h2>
+    <p class="sub">Aponte a câmera para o QR do participante. Cada QR só é liberado uma vez.</p>
+    <div id="erroCam" class="aviso info oculto"></div>
+    <div id="leitor"></div>
+    <div class="centro" style="margin-top:12px"><button class="btn sec peq" id="btnCam" type="button">Ligar câmera</button></div>
+    <form class="manual" id="formManual">
+      <input type="text" name="codigo" placeholder="Ou digite o código" autocomplete="off" required>
+      <button class="btn">Validar</button>
+    </form>
+  </section>
+
+  <!-- PAINEL -->
+  <section id="abaPainel" class="cartao oculto">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2>Painel de inscrições</h2>
+      <button class="btn sec peq" id="btnAtualizar" type="button">Atualizar</button>
+    </div>
+    <p class="sub" id="atualizadoEm"></p>
+    <div class="stats">
+      <div class="stat"><b id="stTotal">–</b><span>inscritos</span></div>
+      <div class="stat"><b id="stCred">–</b><span>materiais retirados</span></div>
+      <div class="stat"><b id="stPend">–</b><span>a retirar</span></div>
+    </div>
+    <div id="porOficina"></div>
+    <div class="ferramentas">
+      <input type="text" id="busca" placeholder="Buscar por nome, e-mail, código ou instituição">
+      <select id="filtro" style="width:auto">
+        <option value="">Todos</option><option value="cred">Retiraram</option><option value="pend">Não retiraram</option>
+      </select>
+      <button class="btn peq" id="btnCSV" type="button">Exportar planilha (CSV)</button>
+    </div>
+    <div class="tabela"><table>
+      <thead><tr><th>Participante</th><th>GT</th><th>Código</th><th>Retirada</th><th></th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div id="resultado" class="resultado oculto" role="alertdialog" aria-live="assertive">
+  <div class="icone" id="resIcone"></div>
+  <h2 id="resTitulo"></h2>
+  <div class="nome" id="resNome"></div>
+  <div class="det" id="resDet"></div>
+  <button class="btn" id="resProximo" type="button">Próximo</button>
+</div>
+
+<script>
+(function () {
+  const cfg = window.EVENTO_CONFIG, $ = (id) => document.getElementById(id), { esc } = UTIL;
+  document.title = "Credenciamento — " + cfg.nome;
+  $("evNome").textContent = cfg.nome;
+  if (API.DEMO) { $("faixaDemo").classList.remove("oculto"); $("pinDemo").textContent = cfg.demo.pin; }
+
+  let sessao = null;
+  try { sessao = JSON.parse(sessionStorage.getItem("cred_sessao")); } catch {}
+
+  // ---------- login ----------
+  $("formLogin").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target).entries());
+    $("btnLogin").disabled = true; $("erroLogin").classList.add("oculto");
+    try {
+      if (!(await API.verificarPin(f.pin))) throw new Error("PIN incorreto.");
+      sessao = { pin: f.pin, operador: f.operador.trim() };
+      sessionStorage.setItem("cred_sessao", JSON.stringify(sessao));
+      entrar();
+    } catch (err) { $("erroLogin").textContent = err.message; $("erroLogin").classList.remove("oculto"); }
+    finally { $("btnLogin").disabled = false; }
+  });
+  $("sair").onclick = (e) => { e.preventDefault(); sessionStorage.removeItem("cred_sessao"); location.reload(); };
+
+  function entrar() {
+    $("telaLogin").classList.add("oculto");
+    $("abas").classList.remove("oculto"); $("sair").classList.remove("oculto");
+    $("operadorInfo").textContent = "Operador(a): " + sessao.operador;
+    abrirAba("abaLeitor");
+  }
+
+  // ---------- abas ----------
+  function abrirAba(id) {
+    document.querySelectorAll("#abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === id));
+    ["abaLeitor", "abaPainel"].forEach((a) => $(a).classList.toggle("oculto", a !== id));
+    $("principal").classList.toggle("largo", id === "abaPainel");
+    if (id === "abaLeitor") ligarCamera(); else { desligarCamera(); carregarPainel(); }
+  }
+  document.querySelectorAll("#abas button").forEach((b) => b.onclick = () => abrirAba(b.dataset.aba));
+
+  // ---------- câmera ----------
+  let leitor = null, ligada = false, ocupado = false;
+  async function ligarCamera() {
+    if (ligada || !window.Html5Qrcode) return;
+    $("erroCam").classList.add("oculto");
+    try {
+      leitor = leitor || new Html5Qrcode("leitor", { verbose: false });
+      await leitor.start({ facingMode: "environment" }, { fps: 10, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } }, aoLer, () => {});
+      ligada = true; $("btnCam").textContent = "Desligar câmera";
+    } catch (err) {
+      $("erroCam").textContent = "Não foi possível abrir a câmera. Permita o acesso à câmera no navegador (o site precisa estar em https) ou digite o código abaixo.";
+      $("erroCam").classList.remove("oculto");
+    }
+  }
+  async function desligarCamera() {
+    if (leitor && ligada) { try { await leitor.stop(); } catch {} }
+    ligada = false; $("btnCam").textContent = "Ligar câmera";
+  }
+  $("btnCam").onclick = () => ligada ? desligarCamera() : ligarCamera();
+
+  function aoLer(texto) { if (!ocupado) validar(texto); }
+  $("formManual").addEventListener("submit", (e) => {
+    e.preventDefault(); const c = e.target.codigo.value; e.target.reset(); validar(c);
+  });
+
+  // ---------- validação ----------
+  async function validar(codigo) {
+    ocupado = true;
+    if (leitor && ligada) { try { leitor.pause(true); } catch {} }
+    let r;
+    try { r = await API.validar(codigo, sessao.pin, sessao.operador); }
+    catch (err) {
+      if (err.codigo === "PIN_INVALIDO") { alertaSessao(); return; }
+      r = { status: "ERRO", msg: err.message };
+    }
+    mostrarResultado(r);
+  }
+
+  function mostrarResultado(r) {
+    const box = $("resultado");
+    box.className = "resultado " + (r.status === "OK" ? "ok" : r.status === "JA_UTILIZADO" ? "usado" : "invalido");
+    $("resNome").textContent = r.nome || "";
+    if (r.status === "OK") {
+      $("resIcone").textContent = "✓"; $("resTitulo").textContent = "Liberado — entregar material";
+      $("resDet").textContent = [r.oficina, r.instituicao].filter(Boolean).join(" · ");
+      som(true);
+    } else if (r.status === "JA_UTILIZADO") {
+      $("resIcone").textContent = "✕"; $("resTitulo").textContent = "QR já utilizado";
+      $("resDet").textContent = "Material retirado em " + UTIL.dataHora(r.credenciado_em) + (r.credenciado_por ? " · por " + r.credenciado_por : "");
+      som(false);
+    } else if (r.status === "INVALIDO") {
+      $("resIcone").textContent = "?"; $("resTitulo").textContent = "QR não encontrado";
+      $("resDet").textContent = "Este código não corresponde a nenhuma inscrição.";
+      som(false);
+    } else {
+      $("resIcone").textContent = "!"; $("resTitulo").textContent = "Falha na conexão";
+      $("resDet").textContent = r.msg + " Nada foi registrado — leia de novo.";
+      som(false);
+    }
+    box.classList.remove("oculto"); $("resProximo").focus();
+  }
+  $("resProximo").onclick = () => {
+    $("resultado").classList.add("oculto");
+    if (leitor && ligada) { try { leitor.resume(); } catch {} }
+    setTimeout(() => { ocupado = false; }, 400);
+  };
+
+  function som(ok) {
+    try {
+      const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+      o.connect(g); g.connect(a.destination); o.frequency.value = ok ? 880 : 220; o.type = ok ? "sine" : "square";
+      g.gain.value = 0.15; o.start(); o.stop(a.currentTime + (ok ? 0.15 : 0.45));
+    } catch {}
+    if (navigator.vibrate) navigator.vibrate(ok ? 80 : [120, 80, 120]);
+  }
+  function alertaSessao() {
+    sessionStorage.removeItem("cred_sessao");
+    alert("O PIN da equipe foi alterado ou é inválido. Entre novamente.");
+    location.reload();
+  }
+
+  // ---------- painel ----------
+  let dados = null;
+  async function carregarPainel() {
+    $("btnAtualizar").disabled = true;
+    try {
+      dados = await API.painel(sessao.pin);
+      $("atualizadoEm").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      desenharPainel();
+    } catch (err) {
+      if (err.codigo === "PIN_INVALIDO") return alertaSessao();
+      $("atualizadoEm").textContent = err.message;
+    } finally { $("btnAtualizar").disabled = false; }
+  }
+  $("btnAtualizar").onclick = carregarPainel;
+  $("busca").oninput = desenharPainel; $("filtro").onchange = desenharPainel;
+
+  function desenharPainel() {
+    if (!dados) return;
+    const l = dados.inscricoes, cred = l.filter((i) => i.credenciado_em).length;
+    $("stTotal").textContent = l.length; $("stCred").textContent = cred; $("stPend").textContent = l.length - cred;
+    $("porOficina").innerHTML = dados.oficinas.map((o) => {
+      const c = l.filter((i) => i.oficina_id === o.id && i.credenciado_em).length;
+      const base = Math.max(o.vagas, o.inscritos, 1), pc = (n) => (100 * n / base).toFixed(1);
+      const lotado = o.inscritos >= o.vagas;
+      return `<div class="barra-of"><div class="t"><span>${esc(o.nome)}</span><span><b>${o.inscritos}</b>/${o.vagas} inscritos · ${c} retiraram${lotado ? ' · <b style="color:var(--erro)">lotado</b>' : ""}</span></div>
+        <div class="barra"><i class="cred" style="width:${pc(c)}%"></i><i class="insc" style="width:${pc(o.inscritos - c)}%"></i></div>
+        <form class="vagas-form" data-oficina="${esc(o.id)}" data-inscritos="${o.inscritos}">
+          <label>Vagas <input type="number" name="vagas" min="0" max="100000" step="1" value="${o.vagas}" required></label>
+          <button class="btn sec peq">Salvar</button><span class="vagas-msg" aria-live="polite"></span>
+        </form></div>`;
+    }).join("");
+    const q = $("busca").value.trim().toLowerCase(), f = $("filtro").value;
+    const vis = l.filter((i) => (!f || (f === "cred") === !!i.credenciado_em) &&
+      (!q || [i.nome, i.email, i.codigo, i.instituicao].some((v) => String(v || "").toLowerCase().includes(q))));
+    $("corpo").innerHTML = vis.map((i) => `<tr>
+      <td><b>${esc(i.nome)}</b><br><small>${esc(i.email)}${i.instituicao ? " · " + esc(i.instituicao) : ""}</small></td>
+      <td>${esc(i.oficina)}</td>
+      <td><code>${esc(UTIL.formataCodigo(i.codigo))}</code></td>
+      <td>${i.credenciado_em ? `<span class="selo ok">${esc(UTIL.dataHora(i.credenciado_em))}</span>${i.credenciado_por ? `<br><small>${esc(i.credenciado_por)}</small>` : ""}` : `<span class="selo pend">Pendente</span>`}</td>
+      <td>${i.credenciado_em ? `<button class="link" data-desfazer="${esc(i.codigo)}" type="button">Desfazer</button>` : ""}</td>
+    </tr>`).join("") || `<tr><td colspan="5" class="centro" style="color:var(--suave);padding:24px">Nenhuma inscrição${q || f ? " com esse filtro" : " ainda"}.</td></tr>`;
+  }
+  $("porOficina").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, msg = f.querySelector(".vagas-msg"), btn = f.querySelector("button");
+    const vagas = Number(f.vagas.value), inscritos = Number(f.dataset.inscritos);
+    if (!Number.isInteger(vagas) || vagas < 0) { msg.textContent = "Número inválido."; return; }
+    if (vagas < inscritos && !confirm(`Já há ${inscritos} inscritos neste GT. Com ${vagas} vagas, as inscrições dele ficam fechadas, mas ninguém é removido. Confirmar?`)) return;
+    btn.disabled = true; msg.textContent = "Salvando…";
+    try {
+      const o = await API.alterarVagas(f.dataset.oficina, vagas, sessao.pin);
+      const i = dados.oficinas.findIndex((x) => x.id === o.id); if (i >= 0) dados.oficinas[i] = o;
+      desenharPainel();
+      const novo = $("porOficina").querySelector(`[data-oficina="${CSS.escape(o.id)}"] .vagas-msg`);
+      if (novo) novo.textContent = "Salvo ✓";
+    } catch (err) {
+      if (err.codigo === "PIN_INVALIDO") return alertaSessao();
+      msg.textContent = err.message; btn.disabled = false;
+    }
+  });
+  $("corpo").addEventListener("click", async (e) => {
+    const c = e.target.dataset.desfazer; if (!c) return;
+    if (!confirm("Desfazer a retirada do código " + UTIL.formataCodigo(c) + "? O QR voltará a ser válido.")) return;
+    try { await API.desfazer(c, sessao.pin); carregarPainel(); } catch (err) { alert(err.message); }
+  });
+
+  $("btnCSV").onclick = () => {
+    if (!dados) return;
+    const cols = [["codigo","Código"],["nome","Nome"],["email","E-mail"],["telefone","Telefone"],["instituicao","Instituição"],
+                  ["municipio","Município"],["uf","UF"],["oficina","GT"],["criado_em","Inscrito em"],["credenciado_em","Retirou em"],["credenciado_por","Credenciado por"]];
+    const cel = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const fmt = (k, v) => (k === "criado_em" || k === "credenciado_em") && v ? new Date(v).toLocaleString("pt-BR") : v;
+    const csv = "﻿" + [cols.map((c) => cel(c[1])).join(";")]
+      .concat(dados.inscricoes.map((i) => cols.map(([k]) => cel(fmt(k, i[k]))).join(";"))).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "inscricoes-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  };
+
+  if (sessao) entrar();
+})();
+</script>
+</body>
+</html>
