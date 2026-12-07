@@ -14,6 +14,10 @@ window.API = (function () {
     NAO_ENCONTRADO: "Não encontramos inscrição com esses dados.",
     PIN_INVALIDO: "PIN incorreto.",
     VAGAS_INVALIDAS: "Informe um número de vagas válido (0 ou mais).",
+    SESSAO_INVALIDA: "Este QR de presença não é válido. Leia o QR exibido no evento.",
+    SESSAO_FECHADA: "A lista de presença deste período não está aberta.",
+    SESSAO_DUPLICADA: "Já existe um período de presença nesse dia e turno.",
+    SESSAO_DADOS_INVALIDOS: "Informe a data e o turno do período.",
   };
   function erro(codigo) {
     const e = new Error(MENSAGENS[codigo] || "Não foi possível concluir. Verifique a conexão e tente de novo.");
@@ -51,6 +55,11 @@ window.API = (function () {
     desfazer: (codigo, pin) => rpc("desfazer_credenciamento", { p_codigo: codigo, p_pin: pin }),
     painel: (pin) => rpc("painel", { p_pin: pin }),
     alterarVagas: (oficina, vagas, pin) => rpc("alterar_vagas", { p_oficina: oficina, p_vagas: vagas, p_pin: pin }),
+    infoSessao: (token) => rpc("info_sessao", { p_token: token }),
+    registrarPresenca: (token, email, final) => rpc("registrar_presenca", { p_token: token, p_email: email, p_final_telefone: final }),
+    alternarSessao: (sessao, aberta, pin) => rpc("alternar_sessao", { p_sessao: sessao, p_aberta: aberta, p_pin: pin }),
+    criarSessao: (dia, periodo, descricao, pin) => rpc("criar_sessao", { p_dia: dia, p_periodo: periodo, p_descricao: descricao || null, p_pin: pin }),
+    excluirSessao: (sessao, pin) => rpc("excluir_sessao", { p_sessao: sessao, p_pin: pin }),
   };
 
   // ---------------- Demonstração (localStorage) ----------------
@@ -75,6 +84,16 @@ window.API = (function () {
       const n = l.filter((i) => i.oficina_id === o.id).length, vagas = extra[o.id] ?? o.vagas;
       return { ...o, vagas, inscritos: n, restantes: Math.max(vagas - n, 0) };
     });
+  }
+
+  // sessões de presença (demo): lista inicial em config.demo.sessoes; tudo guardado no localStorage
+  const KEY_SES = "evento_demo_sessoes2", KEY_PRES = "evento_demo_presencas";
+  const lerJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const gravaSes = (l) => localStorage.setItem(KEY_SES, JSON.stringify(l));
+  function sessoesDemo() {
+    let l = lerJ(KEY_SES, null);
+    if (!l) { l = (cfg.demo.sessoes || []).map((d) => ({ ...d, token: gerarCodigo(), aberta: false })); gravaSes(l); }
+    return l.slice().sort((a, b) => (a.dia + a.periodo).localeCompare(b.dia + b.periodo));
   }
 
   const local = {
@@ -129,8 +148,54 @@ window.API = (function () {
     },
     async painel(pin) {
       await espera(); checaPin(pin);
+      const pres = lerJ(KEY_PRES, []);
       return { oficinas: listarDemo(),
-               inscricoes: ler().map((i) => ({ ...i, oficina: nomeOf(i.oficina_id) })).reverse() };
+               inscricoes: ler().map((i) => ({ ...i, oficina: nomeOf(i.oficina_id) })).reverse(),
+               sessoes: sessoesDemo().map((x) => ({ ...x, presentes: pres.filter((p) => p.sessao_id === x.id).length })),
+               presencas: pres };
+    },
+    async infoSessao(token) {
+      await espera();
+      const x = sessoesDemo().find((y) => y.token === limpaCod(token));
+      if (!x) return { status: "INVALIDA" };
+      return { status: x.aberta ? "ABERTA" : "FECHADA", rotulo: x.rotulo };
+    },
+    async registrarPresenca(token, email, final) {
+      await espera();
+      const x = sessoesDemo().find((y) => y.token === limpaCod(token));
+      if (!x) throw erro("SESSAO_INVALIDA");
+      if (!x.aberta) throw erro("SESSAO_FECHADA");
+      const i = ler().find((y) => y.email === String(email).trim().toLowerCase() && digitos(y.telefone).slice(-4) === String(final).trim());
+      if (!i) throw erro("NAO_ENCONTRADO");
+      const pres = lerJ(KEY_PRES, []);
+      if (pres.some((p) => p.codigo === i.codigo && p.sessao_id === x.id)) return { status: "JA_REGISTRADA", nome: i.nome, sessao: x.rotulo };
+      pres.push({ codigo: i.codigo, sessao_id: x.id, registrado_em: new Date().toISOString() });
+      localStorage.setItem(KEY_PRES, JSON.stringify(pres));
+      return { status: "OK", nome: i.nome, sessao: x.rotulo };
+    },
+    async alternarSessao(sessao, aberta, pin) {
+      await espera(); checaPin(pin);
+      const l = sessoesDemo(), x = l.find((y) => y.id === sessao);
+      if (!x) throw erro("SESSAO_INVALIDA");
+      x.aberta = !!aberta; gravaSes(l);
+      return !!aberta;
+    },
+    async criarSessao(dia, periodo, descricao, pin) {
+      await espera(); checaPin(pin);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia || "") || !["manha", "tarde"].includes(periodo)) throw erro("SESSAO_DADOS_INVALIDOS");
+      const l = sessoesDemo();
+      if (l.some((y) => y.dia === dia && y.periodo === periodo)) throw erro("SESSAO_DUPLICADA");
+      const [a, m, d] = dia.split("-"), sem = ["dom","seg","ter","qua","qui","sex","sáb"][new Date(+a, m - 1, +d).getDay()];
+      const id = a + m + d + (periodo === "manha" ? "m" : "t");
+      const rotulo = `${d}/${m} (${sem}) — ${periodo === "manha" ? "Manhã" : "Tarde"}` + (descricao && descricao.trim() ? " · " + descricao.trim() : "");
+      l.push({ id, rotulo, dia, periodo, token: gerarCodigo(), aberta: false }); gravaSes(l);
+      return { id, rotulo };
+    },
+    async excluirSessao(sessao, pin) {
+      await espera(); checaPin(pin);
+      gravaSes(sessoesDemo().filter((y) => y.id !== sessao));
+      localStorage.setItem(KEY_PRES, JSON.stringify(lerJ(KEY_PRES, []).filter((p) => p.sessao_id !== sessao)));
+      return true;
     },
   };
 

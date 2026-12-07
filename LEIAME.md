@@ -42,3 +42,11 @@ Sem configurar nada, abra `index.html` num servidor local (`python3 -m http.serv
 - **Mudar as vagas com inscrições em andamento:** use o campo **Vagas** de cada GT no **Painel** do credenciamento. A mudança vale na hora. Atenção: rodar o `supabase.sql` de novo volta as vagas para os números do arquivo.
 - **Mais ou menos oficinas:** acrescente ou remova linhas nesse mesmo bloco. O formulário se ajusta sozinho.
 - **Novos campos no formulário:** é preciso mexer em `index.html`, `api.js` e na função `inscrever` do SQL.
+
+## Lista de presença (manhã e tarde)
+
+1. No Supabase, rode `supabase-presenca.sql` no SQL Editor (depois do `supabase.sql`). Ele cria os períodos iniciais (tarde de 8/12 e manhã e tarde de 9 e 10/12) e não mexe em inscrições nem vagas. **Não suba este arquivo para o GitHub.**
+2. A manhã de 8/12 não tem QR: quem fez o credenciamento (retirou o material) em 8/12 conta como presente nela no relatório. Isso é configurado em `presencaCredenciamento`, no `config.js`.
+3. No credenciamento, aba **Presença**: crie ou exclua períodos em **Novo período de presença**. Para cada período, **Abrir lista**, **Exibir QR** (telão) e, ao final, **Fechar lista**.
+4. O participante lê o QR, informa o e-mail e os 4 últimos dígitos do telefone e confirma. Quem não tiver celular pode registrar pelo celular de alguém da equipe.
+5. O relatório de participação fica na mesma aba, com exportação em CSV e impressão.

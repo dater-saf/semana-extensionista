@@ -9,6 +9,13 @@ window.EVENTO_CONFIG = {
   local:  "Palácio do Desenvolvimento – INCRA, Asa Norte, Brasília/DF",
   sobre:  "Faça sua inscrição e escolha um dos Grupos de Trabalho (GTs) da Oficina da Escola Nacional de Formação de Ater. Ao final, você receberá um QR code para retirar seu material no credenciamento.",
 
+  // Período sem QR de presença: quem fez o credenciamento (retirou o material) neste dia
+  // conta como presente neste período no relatório. Use null para desligar.
+  presencaCredenciamento: { dia: "2026-12-08", rotulo: "08/12 (ter) — Manhã · credenciamento", curto: "08/12 M" },
+
+  // Datas do evento (sugestão no formulário de novo período de presença)
+  diasEvento: ["2026-12-08", "2026-12-09", "2026-12-10"],
+
   // Supabase (Project Settings → API). Deixe em branco para usar o MODO DEMONSTRAÇÃO,
   // que guarda tudo só no navegador e serve apenas para testar.
   SUPABASE_URL: "https://bgiwhiullevpqffwgzhv.supabase.co",       // ex.: "https://abcdefgh.supabase.co"
@@ -17,6 +24,13 @@ window.EVENTO_CONFIG = {
   // Usado APENAS no modo demonstração. Com Supabase, os GTs vêm do banco (supabase.sql).
   demo: {
     pin: "1234",
+    sessoes: [
+      { id: "d1t", rotulo: "08/12 (ter) — Tarde", dia: "2026-12-08", periodo: "tarde" },
+      { id: "d2m", rotulo: "09/12 (qua) — Manhã", dia: "2026-12-09", periodo: "manha" },
+      { id: "d2t", rotulo: "09/12 (qua) — Tarde", dia: "2026-12-09", periodo: "tarde" },
+      { id: "d3m", rotulo: "10/12 (qui) — Manhã", dia: "2026-12-10", periodo: "manha" },
+      { id: "d3t", rotulo: "10/12 (qui) — Tarde", dia: "2026-12-10", periodo: "tarde" },
+    ],
     oficinas: [
       { id: "gt1", nome: "GT1 — Concepção político-pedagógica, metodologias e percursos formativos", descricao: "", vagas: 20 },
       { id: "gt2", nome: "GT2 — Diversidade, inclusão e territorialização da formação em Ater", descricao: "", vagas: 20 },

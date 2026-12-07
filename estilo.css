@@ -59,6 +59,7 @@ input:focus, select:focus { outline: 2px solid var(--verde); outline-offset: 0; 
 .btn.sec { background: #fff; color: var(--verde); border: 1.5px solid var(--verde); }
 .btn.sec:hover { background: var(--verde-claro); }
 .btn.peq { padding: 7px 12px; font-size: 13px; }
+a { color: var(--verde); }
 .link { background: none; border: 0; color: var(--verde); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0; }
 .aviso { border-radius: 8px; padding: 11px 14px; font-size: 14px; margin: 0 0 16px; }
 .aviso.erro { background: var(--erro-fundo); color: var(--erro); }
@@ -73,7 +74,7 @@ input:focus, select:focus { outline: 2px solid var(--verde); outline-offset: 0; 
 .dados div span:first-child { color: var(--suave); }
 .dados div span:last-child { font-weight: 600; text-align: right; }
 .acoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.selo { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+.selo { white-space: nowrap; display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
 .selo.ok { background: var(--verde-claro); color: var(--ok); }
 .selo.pend { background: #eef0ef; color: var(--suave); }
 .rodape { text-align: center; color: var(--suave); font-size: 13px; margin-top: 18px; }
