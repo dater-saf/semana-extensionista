@@ -3,11 +3,11 @@
 // =====================================================================
 window.EVENTO_CONFIG = {
   // Textos exibidos no topo do formulário
-  nome:   "Semana do Extensionista Rural & Oficina da Escola Nacional de Ater 2026",
+  nome:   "Semana do Extensionista Rural & Oficina da Escola Nacional de Formação de Ater 2026",
   tema:   "Extensão Rural em Movimento: valorização de extensionistas, formação e construção coletiva de conhecimentos",
   data:   "8 a 10 de dezembro de 2026",
   local:  "Palácio do Desenvolvimento – INCRA, Asa Norte, Brasília/DF",
-  sobre:  "Faça sua inscrição e escolha um dos Grupos de Trabalho (GTs) da Oficina da Escola Nacional de Ater. Ao final, você receberá um QR code para retirar seu material no credenciamento.",
+  sobre:  "Faça sua inscrição e escolha um dos Grupos de Trabalho (GTs) da Oficina da Escola Nacional de Formação de Ater. Ao final, você receberá um QR code para retirar seu material no credenciamento.",
 
   // Supabase (Project Settings → API). Deixe em branco para usar o MODO DEMONSTRAÇÃO,
   // que guarda tudo só no navegador e serve apenas para testar.

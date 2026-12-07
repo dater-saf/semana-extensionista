@@ -12,16 +12,22 @@
 <body>
 <div id="faixaDemo" class="demo oculto">Modo demonstração — os dados ficam só neste navegador. Configure o Supabase em <code>config.js</code> para usar de verdade.</div>
 
-<header class="topo">
+<header class="marca-topo">
   <div class="conteudo">
-    <small>Inscrição</small>
-    <h1 id="evNome"></h1>
-    <p class="tema" id="evTema"></p>
-    <div class="meta"><span id="evData"></span><span id="evLocal"></span></div>
+    <h1 class="sr" id="evNome"></h1>
+    <img src="img/cabecalho.png" alt="" class="marca" width="1713" height="291">
   </div>
 </header>
 
-<main>
+<section class="hero" aria-label="Sobre o evento">
+  <div class="conteudo">
+    <img src="img/ilustracao.webp" alt="Ilustração de extensionistas e agricultores caminhando juntos por uma área rural" class="ilustracao" width="1600" height="851">
+    <p class="tema" id="evTema"></p>
+    <div class="meta"><span class="chip" id="evData"></span><span class="chip" id="evLocal"></span></div>
+  </div>
+</section>
+
+<main class="inscricao">
   <!-- FORMULÁRIO -->
   <section id="telaForm" class="cartao">
     <h2>Faça sua inscrição</h2>
@@ -93,6 +99,10 @@
       <button class="link nao-imprimir" id="novaInscricao" type="button">Fazer outra inscrição</button></p>
   </section>
 </main>
+
+<footer class="rodape-inst">
+  <img src="img/rodape.png" alt="ATER — Assistência Técnica e Extensão Rural · Ministério do Desenvolvimento Agrário e Agricultura Familiar · Governo do Brasil" width="1617" height="224">
+</footer>
 
 <script>
 (function () {
@@ -184,9 +194,17 @@
     const qr = $("qrCanvas"), W = 600, c = document.createElement("canvas"), x = c.getContext("2d");
     c.width = W; c.height = 820;
     x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height);
-    x.fillStyle = "#123b26"; x.fillRect(0, 0, W, 110);
-    x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "bold 30px system-ui, sans-serif";
-    x.fillText(cfg.nome, W / 2, 50, W - 40); x.font = "20px system-ui, sans-serif"; x.fillText(cfg.data, W / 2, 85, W - 40);
+    x.textAlign = "center";
+    const logo = document.querySelector(".marca");
+    if (logo && logo.complete && logo.naturalWidth) {
+      const lw = W - 60, lh = Math.round(lw * logo.naturalHeight / logo.naturalWidth);
+      x.drawImage(logo, 30, 18, lw, lh);
+      x.fillStyle = "#5b675f"; x.font = "20px system-ui, sans-serif"; x.fillText(cfg.data, W / 2, 18 + lh + 26, W - 40);
+    } else {
+      x.fillStyle = "#123b26"; x.fillRect(0, 0, W, 110);
+      x.fillStyle = "#fff"; x.font = "bold 26px system-ui, sans-serif"; x.fillText(cfg.nome, W / 2, 50, W - 40);
+      x.font = "20px system-ui, sans-serif"; x.fillText(cfg.data, W / 2, 85, W - 40);
+    }
     x.imageSmoothingEnabled = false; x.drawImage(qr, 90, 140, 420, 420);
     x.fillStyle = "#1c2420"; x.font = "bold 34px ui-monospace, Menlo, monospace"; x.fillText(UTIL.formataCodigo(atual.codigo), W / 2, 610);
     x.font = "bold 26px system-ui, sans-serif"; x.fillText(atual.nome, W / 2, 670, W - 40);

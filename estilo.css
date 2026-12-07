@@ -79,7 +79,24 @@ input:focus, select:focus { outline: 2px solid var(--verde); outline-offset: 0; 
 .rodape { text-align: center; color: var(--suave); font-size: 13px; margin-top: 18px; }
 .demo { background: #fff6e5; color: #7a4b00; text-align: center; font-size: 13px; padding: 6px; }
 
+/* ---------- Página de inscrição: identidade visual do evento ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.marca-topo { background: #fff; border-bottom: 1px solid var(--linha); padding: 18px 16px; }
+.marca-topo .conteudo { max-width: 680px; margin: 0 auto; }
+.marca-topo .marca { display: block; width: 100%; height: auto; }
+.hero { background: linear-gradient(#fff 0, #fff 30%, var(--fundo) 100%); padding: 6px 16px 4px; }
+.hero .conteudo { max-width: 680px; margin: 0 auto; text-align: center; }
+.hero .ilustracao { display: block; width: 100%; height: auto; }
+.hero .tema { margin: 6px auto 12px; max-width: 560px; font-size: 17px; font-style: italic; color: var(--verde-escuro); }
+.hero .meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip { background: #fff; border: 1px solid var(--linha); border-radius: 99px; padding: 5px 12px; font-size: 14px; font-weight: 600; color: #26324f; }
+main.inscricao { margin-top: 20px; }
+.rodape-inst { background: #fff; border-top: 1px solid var(--linha); padding: 22px 16px; margin-top: 8px; }
+.rodape-inst img { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; }
+
 @media print {
+  .marca-topo { border: 0; }
+  .hero, .rodape-inst { display: none !important; }
   body { background: #fff; }
   .topo, .demo, .acoes, .rodape, .nao-imprimir { display: none !important; }
   main { margin: 0 auto; }
