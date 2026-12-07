@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Certificado</title>
+<script src="config.js?v=20261207c"></script>
+<style>
+  @font-face { font-family: "Montserrat"; src: url("fonts/montserrat.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+  @font-face { font-family: "Lora"; src: url("fonts/lora-italic.woff2") format("woff2"); font-style: italic; font-weight: 400 700; font-display: block; }
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #e9ece9; font-family: "Montserrat", system-ui, sans-serif; color: #1c2420; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* ---------- barra de preenchimento (não sai na impressão) ---------- */
+  .ferramentas { position: sticky; top: 0; z-index: 5; background: #123b26; color: #fff; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; font-size: 13px; }
+  .ferramentas label { display: flex; flex-direction: column; gap: 3px; }
+  .ferramentas input, .ferramentas select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 6px; border: 0; min-width: 120px; }
+  .ferramentas .grande input { min-width: 260px; }
+  .ferramentas button { font: inherit; font-weight: 700; font-size: 14px; border: 0; border-radius: 8px; padding: 8px 16px; background: #fff; color: #123b26; cursor: pointer; }
+  .ferramentas .so-mesa { display: none; }
+  .ferramentas.mesa .so-mesa { display: flex; }
+  .ferramentas.mesa .nao-mesa { display: none; }
+
+  /* ---------- folha A4 paisagem ---------- */
+  .folha { width: 297mm; height: 210mm; margin: 16px auto; background: #fff; position: relative; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,.15); }
+  .folha + .folha { margin-top: 24px; }
+  .lote-info { display: none; }
+  .ferramentas.lote > label { display: none !important; }
+  .ferramentas.lote .lote-info { display: block; font-size: 15px; font-weight: 600; margin-right: auto; align-self: center; }
+  .listras { position: absolute; left: 0; right: 0; top: 0; height: 3.2mm; display: flex; }
+  .listras i { flex: 1; }
+  .listras i:nth-child(1) { background: #1fae3b; } .listras i:nth-child(2) { background: #ffc400; }
+  .listras i:nth-child(3) { background: #2448e0; } .listras i:nth-child(4) { background: #e5262b; }
+  .listras.baixo { top: auto; bottom: 0; height: 1.6mm; }
+  .conteudo { position: absolute; inset: 11mm 16mm 9mm 16mm; display: flex; flex-direction: column; }
+
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 10mm; }
+  .topo .marca { width: 150mm; height: auto; }
+  .topo .ilus { width: 92mm; height: auto; margin-right: -4mm; }
+
+  .titulo { margin-top: 3mm; display: flex; align-items: baseline; gap: 5mm; }
+  .titulo h1 { margin: 0; font-size: 34pt; font-weight: 800; letter-spacing: .14em; color: #123b26; line-height: 1; }
+  .titulo span { font-size: 12.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: #1d7a3a; }
+
+  .texto { margin-top: 6mm; font-size: 12.6pt; line-height: 1.62; text-align: justify; hyphens: manual; }
+  .texto p { margin: 0; }
+  .nome { display: block; font-family: "Lora", Georgia, serif; font-style: italic; font-weight: 600; font-size: 26pt; line-height: 1.2; color: #123b26; margin: 2.5mm 0 2.5mm; padding-bottom: 1.5mm; border-bottom: .35mm solid #c9d6cd; text-align: left; }
+  .texto b { font-weight: 700; }
+  .campo-vazio { background: #fff1b8; border-radius: 1mm; padding: 0 1mm; color: #6b5300; font-weight: 600; }
+  .data-local { margin-top: 4mm; font-size: 11.5pt; text-align: right; }
+
+  .assinaturas { margin-top: auto; display: flex; justify-content: center; gap: 22mm; padding-bottom: 4mm; }
+  .assinatura { width: 88mm; text-align: center; font-size: 9.6pt; line-height: 1.35; }
+  .assinatura .linha { border-top: .3mm solid #1c2420; margin-bottom: 1.5mm; height: 12mm; border-top-width: 0; border-bottom: .3mm solid #1c2420; }
+  .assinatura b { display: block; font-size: 10.5pt; }
+
+  .rodape { display: flex; justify-content: space-between; align-items: flex-end; border-top: .3mm solid #d6ddd8; padding-top: 3mm; }
+  .rodape img { width: 120mm; height: auto; }
+  .rodape small { font-size: 7.5pt; color: #6b766f; }
+
+  @media print {
+    body { background: #fff; }
+    .ferramentas { display: none; }
+    .folha { margin: 0 !important; box-shadow: none; break-after: page; page-break-after: always; }
+    .folha:last-child { break-after: auto; page-break-after: auto; }
+    .campo-vazio { background: none; color: inherit; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<form class="ferramentas" id="ferr" onsubmit="return false">
+  <label>Modelo
+    <select name="tipo">
+      <option value="participante">Participante</option>
+      <option value="mesa">Participante de mesa</option>
+      <option value="equipe">Equipe organizadora</option>
+    </select>
+  </label>
+  <label class="grande">Nome<input name="nome" placeholder="Nome completo"></label>
+  <label class="so-mesa">Função<input name="funcao" list="funcoes" placeholder="palestrante"></label>
+  <label class="so-mesa grande">Título da mesa<input name="mesa" placeholder="Título da mesa"></label>
+  <label class="so-mesa">Data da mesa<input name="dataMesa" placeholder="9 de dezembro de 2026"></label>
+  <label class="nao-mesa grande" id="campoGT">GT (opcional)<input name="gt" list="gts" placeholder="GT1 — …"></label>
+  <label class="nao-mesa">Carga horária (h)<input name="ch" inputmode="numeric" style="min-width:70px;width:90px"></label>
+  <span class="lote-info" id="loteInfo"></span>
+  <button type="button" id="imprimir">Imprimir / salvar PDF</button>
+  <datalist id="funcoes"><option value="palestrante"><option value="debatedor(a)"><option value="mediador(a)"><option value="expositor(a)"></datalist>
+  <datalist id="gts"></datalist>
+</form>
+
+<div id="folhas"></div>
+<template id="tplFolha">
+<div class="folha">
+  <div class="listras"><i></i><i></i><i></i><i></i></div>
+  <div class="conteudo">
+    <div class="topo">
+      <img class="marca" src="img/cabecalho.png" alt="Semana do Extensionista Rural & Oficina da Escola Nacional de Formação de Ater 2026">
+      <img class="ilus" src="img/ilustracao.webp" alt="">
+    </div>
+
+    <div class="titulo"><h1>CERTIFICADO</h1><span class="subtitulo"></span></div>
+    <div class="texto"></div>
+    <div class="data-local"></div>
+
+    <div class="assinaturas"></div>
+
+    <div class="rodape">
+      <img src="img/rodape.png" alt="ATER · Ministério do Desenvolvimento Agrário e Agricultura Familiar · Governo do Brasil">
+      <small class="codigo"></small>
+    </div>
+  </div>
+  <div class="listras baixo"><i></i><i></i><i></i><i></i></div>
+</div>
+</template>
+
+<script>
+(function () {
+  const cfg = window.EVENTO_CONFIG, C = cfg.certificado || {};
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const f = document.getElementById("ferr");
+  const v = (valor, rotulo) => valor ? esc(valor) : `<span class="campo-vazio">[${esc(rotulo)}]</span>`;
+  const evento = `<b>${esc(cfg.nome)}</b>`;
+  const tema = cfg.tema ? `, com o tema “${esc(cfg.tema)}”` : "";
+  const quando = `${esc(C.periodo || "")}${C.local ? ", " + esc(C.local) : ""}`;
+
+  document.getElementById("gts").innerHTML = ((cfg.demo && cfg.demo.oficinas) || []).map((o) => `<option value="${esc(o.nome)}">`).join("");
+
+  // valores iniciais pela URL: certificado.html?tipo=mesa&nome=...&funcao=...&mesa=...&dataMesa=...&gt=...&ch=...&codigo=...
+  const url = new URLSearchParams(location.search);
+  for (const k of ["tipo", "nome", "funcao", "mesa", "dataMesa", "gt", "ch"]) if (url.get(k)) f[k].value = url.get(k);
+
+  const MODELOS = {
+    participante: {
+      subtitulo: "de participação",
+      texto: (d) => `Certificamos que <span class="nome">${v(d.nome, "Nome do participante")}</span>
+        participou da ${evento}${tema}, realizada ${quando}${d.gt ? `, integrando o ${esc(d.gt)}` : ""},
+        com carga horária de ${v(d.ch, "XX")} horas.`,
+    },
+    mesa: {
+      subtitulo: "de participação em mesa",
+      texto: (d) => `Certificamos que <span class="nome">${v(d.nome, "Nome do participante")}</span>
+        participou como ${v(d.funcao, "palestrante")} da mesa “${v(d.mesa, "Título da mesa")}”,
+        em ${v(d.dataMesa, "data da mesa")}, na programação da ${evento}${tema}, realizada ${quando}.`,
+    },
+    equipe: {
+      subtitulo: "de equipe organizadora",
+      texto: (d) => `Certificamos que <span class="nome">${v(d.nome, "Nome do integrante")}</span>
+        integrou a equipe organizadora da ${evento}${tema}, realizada ${quando},
+        contribuindo com o planejamento, a organização e a execução do evento, com carga horária de ${v(d.ch, "XX")} horas.`,
+    },
+  };
+
+  const tpl = document.getElementById("tplFolha"), folhas = document.getElementById("folhas");
+  function folha(d) {
+    const m = MODELOS[d.tipo] || MODELOS.participante, el = tpl.content.firstElementChild.cloneNode(true);
+    el.querySelector(".subtitulo").textContent = m.subtitulo;
+    el.querySelector(".texto").innerHTML = `<p>${m.texto(d)}</p>`;
+    el.querySelector(".data-local").textContent = C.cidadeData || "";
+    el.querySelector(".assinaturas").innerHTML = (C.assinaturas || []).map((a) =>
+      `<div class="assinatura"><div class="linha"></div><b>${v(a.nome, "Nome")}</b>${esc(a.cargo)}</div>`).join("");
+    el.querySelector(".codigo").textContent = d.codigo ? "Código de verificação: " + d.codigo : "";
+    return el;
+  }
+
+  // modo lote: lista preparada pelo painel (aba Presença) no localStorage deste navegador
+  let lote = null;
+  if (url.get("lote")) { try { lote = JSON.parse(localStorage.getItem("certificados_lote")); } catch {} }
+
+  function desenha() {
+    if (lote) {
+      f.classList.add("lote");
+      folhas.replaceChildren(...lote.itens.map((d) => folha({ tipo: "participante", ...d, ch: String(d.ch ?? "") })));
+      document.getElementById("loteInfo").textContent = `${lote.itens.length} certificado${lote.itens.length === 1 ? "" : "s"} — use "Salvar como PDF" na janela de impressão`;
+      document.title = "Certificados de participação (" + lote.itens.length + ")";
+      return;
+    }
+    const d = Object.fromEntries(new FormData(f).entries());
+    for (const k in d) d[k] = d[k].trim();
+    d.codigo = url.get("codigo") || "";
+    f.classList.toggle("mesa", d.tipo === "mesa");
+    document.getElementById("campoGT").style.display = d.tipo === "participante" ? "" : "none";
+    folhas.replaceChildren(folha(d));
+    document.title = "Certificado " + (MODELOS[d.tipo] || MODELOS.participante).subtitulo + (d.nome ? " — " + d.nome : "");
+  }
+  f.addEventListener("input", desenha);
+  document.getElementById("imprimir").onclick = () => window.print();
+  desenha();
+})();
+</script>
+</body>
+</html>

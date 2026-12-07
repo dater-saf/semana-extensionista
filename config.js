@@ -16,6 +16,17 @@ window.EVENTO_CONFIG = {
   // Datas do evento (sugestão no formulário de novo período de presença)
   diasEvento: ["2026-12-08", "2026-12-09", "2026-12-10"],
 
+  // Certificados (certificado.html). Campos vazios aparecem destacados como [a preencher].
+  certificado: {
+    periodo: "de 8 a 10 de dezembro de 2026",
+    local: "no Palácio do Desenvolvimento – INCRA, em Brasília/DF",
+    cidadeData: "Brasília/DF, 10 de dezembro de 2026.",
+    assinaturas: [
+      { nome: "", cargo: "Diretor do Departamento de Assistência Técnica e Extensão Rural – DATER/SAF/MDA" },
+      { nome: "", cargo: "Secretário(a) de Agricultura Familiar e Agroecologia – SAF/MDA" },
+    ],
+  },
+
   // Supabase (Project Settings → API). Deixe em branco para usar o MODO DEMONSTRAÇÃO,
   // que guarda tudo só no navegador e serve apenas para testar.
   SUPABASE_URL: "https://bgiwhiullevpqffwgzhv.supabase.co",       // ex.: "https://abcdefgh.supabase.co"

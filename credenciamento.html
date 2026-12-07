@@ -64,6 +64,11 @@
   .nova-sessao input[type=date], .nova-sessao select { width: auto; padding: 7px 10px; }
   .nova-sessao input[type=text] { flex: 1; min-width: 200px; padding: 7px 10px; }
   .link.perigo { color: var(--erro); }
+  .regra-cert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--verde-claro); border-radius: 10px; padding: 12px; margin: 4px 0 12px; font-size: 14px; }
+  .regra-cert > b { width: 100%; }
+  .regra-cert input { width: 70px; padding: 6px 8px; } .regra-cert select { width: auto; padding: 6px 8px; }
+  .regra-cert.prop .so-fixa, .regra-cert.fixa .so-prop { display: none; }
+  .mat td.cert { text-align: center; } .mat .cert .link { font-size: 13px; }
   h3 { font-size: 17px; margin: 0 0 4px; }
   .mat td.c, .mat th.c { text-align: center; white-space: nowrap; }
   .mat td.c { font-weight: 700; color: var(--ok); }
@@ -173,6 +178,17 @@
         <select id="filtroGT" style="width:auto"><option value="">Todos os GTs</option></select>
         <button class="btn peq" id="btnCSVPres" type="button">Exportar relatório (CSV)</button>
         <button class="btn sec peq" id="btnImprimirPres" type="button">Imprimir</button>
+      </div>
+      <div class="regra-cert nao-imprimir" id="regraCert">
+        <b>Certificados de participação</b>
+        <label>Frequência mínima <input type="number" name="min" min="0" max="100" step="5" value="75"> %</label>
+        <label>Carga horária
+          <select name="modo"><option value="prop">proporcional às presenças</option><option value="fixa">fixa para todos</option></select>
+        </label>
+        <label class="so-prop"><input type="number" name="hp" min="0.5" step="0.5" value="4"> h por período</label>
+        <label class="so-fixa"><input type="number" name="hf" min="1" step="1" value="24"> h no total</label>
+        <button class="btn peq" id="btnLote" type="button">Gerar certificados em lote</button>
+        <span class="sub" id="infoLote" style="margin:0;font-size:13px"></span>
       </div>
       <div class="tabela"><table class="mat">
         <thead id="matCab"></thead>
@@ -455,13 +471,17 @@
     const q = $("buscaPres").value.trim().toLowerCase(), gt = sel.value;
     const vis = linhas.filter((r) => (!gt || r.oficina_id === gt) &&
       (!q || [r.nome, r.email, r.instituicao].some((v) => String(v || "").toLowerCase().includes(q))));
-    $("matCab").innerHTML = `<tr><th>Participante</th><th>GT</th>${cols.map((x) => `<th class="c" title="${esc(x.rotulo)}">${esc(x.curto)}${x.virtual ? "*" : ""}</th>`).join("")}<th class="c">Total</th></tr>`;
+    $("matCab").innerHTML = `<tr><th>Participante</th><th>GT</th>${cols.map((x) => `<th class="c" title="${esc(x.rotulo)}">${esc(x.curto)}${x.virtual ? "*" : ""}</th>`).join("")}<th class="c">Total</th><th class="c nao-imprimir">Certificado</th></tr>`;
     $("matCorpo").innerHTML = vis.map((r) => `<tr>
         <td><b>${esc(r.nome)}</b><br><small>${esc(r.email)}${r.instituicao ? " · " + esc(r.instituicao) : ""}</small></td>
         <td>${esc(String(r.oficina || "").split(" — ")[0])}</td>
         ${cols.map((x) => r.marc[x.id] ? `<td class="c" title="${esc(UTIL.dataHora(r.marc[x.id]))}">✓</td>` : `<td class="c f">—</td>`).join("")}
-        <td class="c" style="color:var(--texto)">${r.total}/${cols.length} <span class="pct">(${r.pct}%)</span></td></tr>`).join("")
-      || `<tr><td colspan="${cols.length + 3}" class="centro" style="color:var(--suave);padding:24px">Nenhum inscrito${q || gt ? " com esse filtro" : ""}.</td></tr>`;
+        <td class="c" style="color:var(--texto)">${r.total}/${cols.length} <span class="pct">(${r.pct}%)</span></td>
+        <td class="cert nao-imprimir">${aptoCert(r) ? `<button class="link" data-cert="${esc(r.codigo)}" type="button">Gerar</button>` : `<small style="color:var(--suave)">—</small>`}</td></tr>`).join("")
+      || `<tr><td colspan="${cols.length + 4}" class="centro" style="color:var(--suave);padding:24px">Nenhum inscrito${q || gt ? " com esse filtro" : ""}.</td></tr>`;
+    const aptos = vis.filter(aptoCert).length;
+    $("btnLote").disabled = !aptos;
+    $("infoLote").textContent = `${aptos} de ${vis.length} listados atingem ${regraCert().min}% de frequência` + (q || gt ? " (filtro aplicado)" : "");
     $("notaCred").textContent = PC ? `* ${PC.rotulo}: presença pelo credenciamento (retirada do material) nesse dia.` : "";
   }
 
@@ -556,6 +576,41 @@
     a.href = c.toDataURL("image/png"); a.click();
     botao.disabled = false; botao.textContent = txt;
   }
+
+  // ---------- certificados ----------
+  const RC = $("regraCert");
+  try { const g = JSON.parse(localStorage.getItem("cert_regra")); if (g) for (const k in g) if (RC.querySelector(`[name=${k}]`)) RC.querySelector(`[name=${k}]`).value = g[k]; } catch {}
+  function regraCert() {
+    const n = (k) => Number(RC.querySelector(`[name=${k}]`).value);
+    return { min: Math.min(100, Math.max(0, n("min") || 0)), modo: RC.querySelector("[name=modo]").value, hp: n("hp") || 0, hf: n("hf") || 0 };
+  }
+  RC.addEventListener("input", () => {
+    const r = regraCert(); RC.className = "regra-cert nao-imprimir " + r.modo;
+    try { localStorage.setItem("cert_regra", JSON.stringify({ min: r.min, modo: r.modo, hp: r.hp, hf: r.hf })); } catch {}
+    desenharPresenca();
+  });
+  RC.className = "regra-cert nao-imprimir " + regraCert().modo;
+  const aptoCert = (r) => r.total > 0 && r.pct >= regraCert().min;
+  const fmtH = (h) => String(Math.round(h * 10) / 10).replace(".", ",");
+  function itemCert(r) {
+    const g = regraCert();
+    return { tipo: "participante", nome: r.nome, gt: r.oficina || "", ch: fmtH(g.modo === "fixa" ? g.hf : r.total * g.hp) };
+  }
+  function abrirLote(itens) {
+    try { localStorage.setItem("certificados_lote", JSON.stringify({ criado: new Date().toISOString(), itens })); }
+    catch { return alert("Não foi possível preparar os certificados neste navegador."); }
+    window.open("certificado.html?lote=1&t=" + Date.now(), "_blank");
+  }
+  $("btnLote").onclick = () => {
+    const q = $("buscaPres").value.trim().toLowerCase(), gt = $("filtroGT").value;
+    const itens = relatorioLinhas().filter((r) => (!gt || r.oficina_id === gt) &&
+      (!q || [r.nome, r.email, r.instituicao].some((v) => String(v || "").toLowerCase().includes(q)))).filter(aptoCert).map(itemCert);
+    if (itens.length) abrirLote(itens);
+  };
+  $("matCorpo").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cert]"); if (!b) return;
+    const r = relatorioLinhas().find((x) => x.codigo === b.dataset.cert); if (r) abrirLote([itemCert(r)]);
+  });
 
   $("btnImprimirPres").onclick = () => {
     document.body.classList.add("imprime-rel"); window.print();
