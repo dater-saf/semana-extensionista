@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inscrição</title>
-<link rel="stylesheet" href="estilo.css?v=20261207b">
-<script src="config.js?v=20261207b"></script>
+<link rel="stylesheet" href="estilo.css?v=20261207e">
+<script src="config.js?v=20261207e"></script>
 <script src="lib/qrcode-generator.js"></script>
-<script src="api.js?v=20261207b"></script>
+<script src="api.js?v=20261207e"></script>
 </head>
 <body>
 <div id="faixaDemo" class="demo oculto">Modo demonstração — os dados ficam só neste navegador. Configure o Supabase em <code>config.js</code> para usar de verdade.</div>
@@ -95,6 +95,10 @@
       <button class="btn" id="btnBaixar" type="button">Baixar QR code</button>
       <button class="btn sec" id="btnImprimir" type="button">Imprimir</button>
     </div>
+    <a class="programacao nao-imprimir oculto" id="linkProg" target="_blank" rel="noopener">
+      <span><b>Confira a programação do evento</b><small>Abre em outra aba — esta página com o seu QR code continua aberta.</small></span>
+      <span aria-hidden="true">↗</span>
+    </a>
     <p class="rodape">Dica: tire um print desta tela ou baixe a imagem. Se perder, use “Recuperar meu QR code”.<br>
       <button class="link nao-imprimir" id="novaInscricao" type="button">Fazer outra inscrição</button></p>
   </section>
@@ -112,6 +116,7 @@
   if (cfg.tema) $("evTema").textContent = cfg.tema; else $("evTema").remove(); $("evData").textContent = cfg.data;
   $("evLocal").textContent = cfg.local; $("evSobre").textContent = cfg.sobre;
   if (API.DEMO) $("faixaDemo").classList.remove("oculto");
+  if (cfg.programacaoUrl && !/^\s*(javascript|data):/i.test(cfg.programacaoUrl)) { $("linkProg").href = cfg.programacaoUrl; $("linkProg").classList.remove("oculto"); }
 
   const ufs = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
   document.querySelector("select[name=uf]").insertAdjacentHTML("beforeend", ufs.map((u) => `<option>${u}</option>`).join(""));
