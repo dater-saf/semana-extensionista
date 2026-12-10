@@ -9,6 +9,9 @@ window.EVENTO_CONFIG = {
   local:  "Palácio do Desenvolvimento – INCRA, Asa Norte, Brasília/DF",
   sobre:  "Faça sua inscrição e escolha um dos Grupos de Trabalho (GTs) da Oficina da Escola Nacional de Formação de Ater. Ao final, você receberá um QR code para retirar seu material no credenciamento.",
 
+  // Link da programação, exibido depois que o QR code é gerado (abre em outra aba). Vazio = não mostra.
+  programacaoUrl: "programacao.html",
+
   // Período sem QR de presença: quem fez o credenciamento (retirou o material) neste dia
   // conta como presente neste período no relatório. Use null para desligar.
   presencaCredenciamento: { dia: "2026-12-08", rotulo: "08/12 (ter) — Manhã · credenciamento", curto: "08/12 M" },
@@ -22,8 +25,9 @@ window.EVENTO_CONFIG = {
     local: "no Palácio do Desenvolvimento – INCRA, em Brasília/DF",
     cidadeData: "Brasília/DF, 10 de dezembro de 2026.",
     assinaturas: [
-      { nome: "", cargo: "Diretor do Departamento de Assistência Técnica e Extensão Rural – DATER/SAF/MDA" },
-      { nome: "", cargo: "Secretário(a) de Agricultura Familiar e Agroecologia – SAF/MDA" },
+      // cada "\n" no cargo vira uma quebra de linha no certificado
+      { nome: "Cecília Tayse Muniz Teixeira", cargo: "Coordenadora-Geral de Formação, Construção do Conhecimento e Fomento à Ater\nCGATER/DATER/SAF/MDA" },
+      { nome: "Marenilson Batista da Silva", cargo: "Diretor de Assistência Técnica e Extensão Rural\nDATER/SAF/MDA" },
     ],
   },
 

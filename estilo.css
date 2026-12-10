@@ -80,6 +80,12 @@ a { color: var(--verde); }
 .rodape { text-align: center; color: var(--suave); font-size: 13px; margin-top: 18px; }
 .demo { background: #fff6e5; color: #7a4b00; text-align: center; font-size: 13px; padding: 6px; }
 
+.programacao { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1.5px solid var(--linha); border-radius: 10px; text-align: left; text-decoration: none; color: var(--texto); }
+.programacao:hover { border-color: var(--verde); background: var(--verde-claro); }
+.programacao b { display: block; color: var(--verde-escuro); }
+.programacao small { display: block; color: var(--suave); font-size: 13px; margin-top: 2px; }
+.programacao > span:last-child { font-size: 22px; color: var(--verde); }
+
 /* ---------- Página de inscrição: identidade visual do evento ---------- */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .marca-topo { background: #fff; border-bottom: 1px solid var(--linha); padding: 18px 16px; }
