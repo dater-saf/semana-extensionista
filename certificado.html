@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Certificado</title>
-<script src="config.js?v=20261210a"></script>
+<script src="config.js?v=20261210c"></script>
 <style>
   @font-face { font-family: "Montserrat"; src: url("fonts/montserrat.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
   @font-face { font-family: "Lora"; src: url("fonts/lora-italic.woff2") format("woff2"); font-style: italic; font-weight: 400 700; font-display: block; }
@@ -83,6 +83,9 @@
   </label>
   <label class="grande">Nome<input name="nome" placeholder="Nome completo"></label>
   <label class="so-mesa">Função<input name="funcao" list="funcoes" placeholder="palestrante"></label>
+  <label class="so-mesa">Tipo
+    <select name="atividade"><option value="da mesa">mesa</option><option value="da conferência de abertura">conferência de abertura</option><option value="da mesa de diálogo institucional">mesa de diálogo institucional</option><option value="do grupo de trabalho">grupo de trabalho</option><option value="da atividade">outra atividade</option></select>
+  </label>
   <label class="so-mesa grande">Título da mesa<input name="mesa" placeholder="Título da mesa"></label>
   <label class="so-mesa">Data da mesa<input name="dataMesa" placeholder="9 de dezembro de 2026"></label>
   <label class="nao-mesa grande" id="campoGT">GT (opcional)<input name="gt" list="gts" placeholder="GT1 — …"></label>
@@ -132,7 +135,7 @@
 
   // valores iniciais pela URL: certificado.html?tipo=mesa&nome=...&funcao=...&mesa=...&dataMesa=...&gt=...&ch=...&codigo=...
   const url = new URLSearchParams(location.search);
-  for (const k of ["tipo", "nome", "funcao", "mesa", "dataMesa", "gt", "ch"]) if (url.get(k)) f[k].value = url.get(k);
+  for (const k of ["tipo", "nome", "funcao", "atividade", "mesa", "dataMesa", "gt", "ch"]) if (url.get(k)) f[k].value = url.get(k);
 
   const MODELOS = {
     participante: {
@@ -144,7 +147,7 @@
     mesa: {
       subtitulo: "de participação em mesa",
       texto: (d) => `Certificamos que <span class="nome">${v(d.nome, "Nome do participante")}</span>
-        participou como ${v(d.funcao, "palestrante")} da mesa “${v(d.mesa, "Título da mesa")}”,
+        participou como ${v(d.funcao, "palestrante")} ${esc(d.atividade || "da mesa")} “${v(d.mesa, "Título da mesa")}”,
         em ${v(d.dataMesa, "data da mesa")}, na programação da ${evento}${tema}, realizada ${quando}.`,
     },
     equipe: {

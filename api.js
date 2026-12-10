@@ -16,6 +16,9 @@ window.API = (function () {
     VAGAS_INVALIDAS: "Informe um número de vagas válido (0 ou mais).",
     SESSAO_INVALIDA: "Este QR de presença não é válido. Leia o QR exibido no evento.",
     SESSAO_FECHADA: "A lista de presença deste período não está aberta.",
+    CERT_DADOS_INVALIDOS: "Preencha o nome completo e a atividade.",
+    CERT_SEM_CARGA: "Informe a carga horária.",
+    CERT_NAO_ENCONTRADO: "Cadastro não encontrado. Atualize a página.",
     SESSAO_DUPLICADA: "Já existe um período de presença nesse dia e turno.",
     SESSAO_DADOS_INVALIDOS: "Informe a data e o turno do período.",
   };
@@ -60,6 +63,9 @@ window.API = (function () {
     alternarSessao: (sessao, aberta, pin) => rpc("alternar_sessao", { p_sessao: sessao, p_aberta: aberta, p_pin: pin }),
     criarSessao: (dia, periodo, descricao, pin) => rpc("criar_sessao", { p_dia: dia, p_periodo: periodo, p_descricao: descricao || null, p_pin: pin }),
     excluirSessao: (sessao, pin) => rpc("excluir_sessao", { p_sessao: sessao, p_pin: pin }),
+    listarAvulsos: (pin) => rpc("listar_certificados_avulsos", { p_pin: pin }),
+    salvarAvulso: (dados, pin) => rpc("salvar_certificado_avulso", { p_dados: dados, p_pin: pin }),
+    excluirAvulso: (id, pin) => rpc("excluir_certificado_avulso", { p_id: id, p_pin: pin }),
   };
 
   // ---------------- Demonstração (localStorage) ----------------
@@ -96,7 +102,31 @@ window.API = (function () {
     return l.slice().sort((a, b) => (a.dia + a.periodo).localeCompare(b.dia + b.periodo));
   }
 
+  // cadastros de mesa e comissão (demo)
+  const KEY_AV = "evento_demo_avulsos";
+
   const local = {
+    async listarAvulsos(pin) { await espera(); checaPin(pin); return lerJ(KEY_AV, []); },
+    async salvarAvulso(d, pin) {
+      await espera(); checaPin(pin);
+      const nome = String(d.nome || "").trim(), ch = Number(String(d.carga_horaria || "").replace(",", "."));
+      if (!["mesa", "equipe"].includes(d.tipo) || nome.length < 3 || (d.tipo === "mesa" && !String(d.mesa || "").trim())) throw erro("CERT_DADOS_INVALIDOS");
+      if (d.tipo === "equipe" && !(ch > 0)) throw erro("CERT_SEM_CARGA");
+      const l = lerJ(KEY_AV, []), limpo = (v) => (String(v ?? "").trim() || null);
+      const reg = { tipo: d.tipo, nome, funcao: limpo(d.funcao), atividade: limpo(d.atividade), mesa: limpo(d.mesa),
+                    data_mesa: limpo(d.data_mesa), carga_horaria: d.tipo === "equipe" ? ch : null };
+      if (d.id) {
+        const i = l.findIndex((x) => String(x.id) === String(d.id) && x.tipo === d.tipo);
+        if (i < 0) throw erro("CERT_NAO_ENCONTRADO");
+        l[i] = { ...l[i], ...reg }; localStorage.setItem(KEY_AV, JSON.stringify(l)); return l[i];
+      }
+      const novo = { id: l.reduce((m, x) => Math.max(m, x.id), 0) + 1, ...reg, criado_em: new Date().toISOString() };
+      l.push(novo); localStorage.setItem(KEY_AV, JSON.stringify(l)); return novo;
+    },
+    async excluirAvulso(id, pin) {
+      await espera(); checaPin(pin);
+      localStorage.setItem(KEY_AV, JSON.stringify(lerJ(KEY_AV, []).filter((x) => String(x.id) !== String(id)))); return true;
+    },
     async listarOficinas() { await espera(); return listarDemo(); },
     async inscrever(d) {
       await espera();
