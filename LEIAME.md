@@ -50,3 +50,10 @@ Sem configurar nada, abra `index.html` num servidor local (`python3 -m http.serv
 3. No credenciamento, aba **Presença**: crie ou exclua períodos em **Novo período de presença**. Para cada período, **Abrir lista**, **Exibir QR** (telão) e, ao final, **Fechar lista**.
 4. O participante lê o QR, informa o e-mail e os 4 últimos dígitos do telefone e confirma. Quem não tiver celular pode registrar pelo celular de alguém da equipe.
 5. O relatório de participação fica na mesma aba, com exportação em CSV e impressão.
+
+## Certificados de mesa e comissão organizadora
+
+1. No Supabase, rode `supabase-certificados.sql` no SQL Editor (uma vez). **Não suba este arquivo para o GitHub.**
+2. No credenciamento, aba **Certificados**: cadastre os participantes de mesa (nome, como participou e a atividade da programação) e a comissão organizadora (nome e carga horária).
+3. Use **Gerar** em cada linha ou **Gerar todos** para um PDF único (na janela de impressão, escolha "Salvar como PDF").
+4. As atividades da lista ficam em `certificado.atividades`, no `config.js`. Para uma atividade fora da lista, escolha "Outra atividade".

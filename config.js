@@ -21,6 +21,20 @@ window.EVENTO_CONFIG = {
 
   // Certificados (certificado.html). Campos vazios aparecem destacados como [a preencher].
   certificado: {
+    // Atividades da programação para os certificados de mesa (aba Certificados do credenciamento).
+    // "atividade" entra no texto: "participou como palestrante da mesa “…”".
+    atividades: [
+      { atividade: "da mesa", titulo: "Mesa de autoridades – Abertura institucional e celebração do Dia do(a) Extensionista", data: "8 de dezembro de 2026" },
+      { atividade: "da atividade", titulo: "Apresentação do SIATER 2.0", data: "8 de dezembro de 2026" },
+      { atividade: "da conferência de abertura", titulo: "A política de ATER no Brasil: trajetória, conjuntura e desafios para o futuro", data: "8 de dezembro de 2026" },
+      { atividade: "da mesa de diálogo institucional", titulo: "Os desafios para o fortalecimento da ATER pública no Brasil: institucionalidade, cooperação e formação", data: "8 de dezembro de 2026" },
+      { atividade: "da mesa", titulo: "Formação em ATER no Brasil: concepções, experiências e desafios contemporâneos", data: "9 de dezembro de 2026" },
+      { atividade: "da mesa", titulo: "Da trajetória de construção aos próximos passos: a Escola Nacional de Formação em ATER", data: "9 de dezembro de 2026" },
+      { atividade: "do grupo de trabalho", titulo: "GT1 – Concepção político-pedagógica, metodologias e percursos formativos", data: "9 de dezembro de 2026" },
+      { atividade: "do grupo de trabalho", titulo: "GT2 – Diversidade, inclusão e territorialização da formação em Ater", data: "9 de dezembro de 2026" },
+      { atividade: "do grupo de trabalho", titulo: "GT3 – Governança, articulação institucional, financiamento e sustentabilidade", data: "9 de dezembro de 2026" },
+      { atividade: "da atividade", titulo: "Avaliação, pactuação e encerramento", data: "10 de dezembro de 2026" },
+    ],
     periodo: "de 8 a 10 de dezembro de 2026",
     local: "no Palácio do Desenvolvimento – INCRA, em Brasília/DF",
     cidadeData: "Brasília/DF, 10 de dezembro de 2026.",

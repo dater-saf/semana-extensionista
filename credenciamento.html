@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Credenciamento</title>
-<link rel="stylesheet" href="estilo.css?v=20261207d">
-<script src="config.js?v=20261207d"></script>
-<script src="api.js?v=20261207d"></script>
+<link rel="stylesheet" href="estilo.css?v=20261210c">
+<script src="config.js?v=20261210c"></script>
+<script src="api.js?v=20261210c"></script>
 <script src="lib/html5-qrcode.min.js"></script>
 <script src="lib/qrcode-generator.js"></script>
 <style>
@@ -64,6 +64,18 @@
   .nova-sessao input[type=date], .nova-sessao select { width: auto; padding: 7px 10px; }
   .nova-sessao input[type=text] { flex: 1; min-width: 200px; padding: 7px 10px; }
   .link.perigo { color: var(--erro); }
+  .bloco-cert + .bloco-cert { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--linha); }
+  .bloco-cert .cab-bloco { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .form-cert { display: grid; gap: 10px; background: var(--fundo); border-radius: 10px; padding: 14px; margin: 10px 0 14px; }
+  .form-cert .linha-f { display: grid; gap: 10px; grid-template-columns: 2fr 1fr; }
+  .form-cert .linha-f.tres { grid-template-columns: 1fr 2fr 1fr; }
+  .form-cert label { font-size: 13px; font-weight: 600; display: flex; flex-direction: column; gap: 4px; }
+  .form-cert input, .form-cert select { padding: 8px 10px; }
+  .form-cert .botoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .form-cert.editando { outline: 2px solid var(--verde); }
+  @media (max-width: 640px) { .form-cert .linha-f, .form-cert .linha-f.tres { grid-template-columns: 1fr; } }
+  .tab-cert td { vertical-align: middle; } .tab-cert .acoes-l { white-space: nowrap; text-align: right; }
+  .tab-cert .acoes-l .link { font-size: 13px; margin-left: 10px; }
   .regra-cert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--verde-claro); border-radius: 10px; padding: 12px; margin: 4px 0 12px; font-size: 14px; }
   .regra-cert > b { width: 100%; }
   .regra-cert input { width: 70px; padding: 6px 8px; } .regra-cert select { width: auto; padding: 6px 8px; }
@@ -95,6 +107,7 @@
       <button class="ativa" data-aba="abaLeitor">Leitor de QR</button>
       <button data-aba="abaPainel">Painel</button>
       <button data-aba="abaPresenca">Presença</button>
+      <button data-aba="abaCertificados">Certificados</button>
     </div>
   </div>
 </header>
@@ -197,6 +210,50 @@
       <p class="sub" id="notaCred" style="font-size:13px;margin:10px 0 0"></p>
     </div>
   </section>
+  <!-- CERTIFICADOS: mesa e comissão organizadora -->
+  <section id="abaCertificados" class="cartao oculto">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2>Certificados de mesa e comissão</h2>
+      <a class="btn sec peq" href="certificado.html" target="_blank" rel="noopener">Abrir gerador manual</a>
+    </div>
+    <p class="sub">Cadastre quem participou de mesas e quem integrou a comissão organizadora. Os certificados de participação ficam na aba Presença.</p>
+    <div id="avisoAvulsos" class="aviso info oculto"></div>
+
+    <div class="bloco-cert">
+      <div class="cab-bloco"><h3>Participantes de mesa <small class="sub" id="contMesa" style="font-weight:400"></small></h3>
+        <button class="btn peq" type="button" data-lote="mesa">Gerar todos</button></div>
+      <form class="form-cert" id="formMesa" novalidate>
+        <input type="hidden" name="id">
+        <div class="linha-f">
+          <label>Nome completo<input name="nome" required autocomplete="off"></label>
+          <label>Participou como<input name="funcao" list="funcoesMesa" placeholder="palestrante" autocomplete="off"></label>
+        </div>
+        <label>Atividade<select name="escolha" id="selAtividade"></select></label>
+        <div class="linha-f tres oculto" id="outraAtividade">
+          <label>Tipo<select name="atividade"><option value="da mesa">mesa</option><option value="da conferência de abertura">conferência de abertura</option><option value="da mesa de diálogo institucional">mesa de diálogo institucional</option><option value="do grupo de trabalho">grupo de trabalho</option><option value="da atividade">outra atividade</option></select></label>
+          <label>Título<input name="mesa" autocomplete="off"></label>
+          <label>Data<input name="data_mesa" placeholder="9 de dezembro de 2026" autocomplete="off"></label>
+        </div>
+        <div class="botoes"><button class="btn peq">Cadastrar</button><button class="link oculto" type="button" data-cancelar>Cancelar edição</button><span class="vagas-msg" aria-live="polite"></span></div>
+      </form>
+      <div class="tabela"><table class="tab-cert"><thead><tr><th>Nome</th><th>Participou como</th><th>Atividade</th><th></th></tr></thead><tbody id="listaMesa"></tbody></table></div>
+    </div>
+
+    <div class="bloco-cert">
+      <div class="cab-bloco"><h3>Comissão organizadora <small class="sub" id="contEquipe" style="font-weight:400"></small></h3>
+        <button class="btn peq" type="button" data-lote="equipe">Gerar todos</button></div>
+      <form class="form-cert" id="formEquipe" novalidate>
+        <input type="hidden" name="id">
+        <div class="linha-f">
+          <label>Nome completo<input name="nome" required autocomplete="off"></label>
+          <label>Carga horária (horas)<input name="carga_horaria" inputmode="decimal" placeholder="ex.: 40" autocomplete="off"></label>
+        </div>
+        <div class="botoes"><button class="btn peq">Cadastrar</button><button class="link oculto" type="button" data-cancelar>Cancelar edição</button><span class="vagas-msg" aria-live="polite"></span></div>
+      </form>
+      <div class="tabela"><table class="tab-cert"><thead><tr><th>Nome</th><th>Carga horária</th><th></th></tr></thead><tbody id="listaEquipe"></tbody></table></div>
+    </div>
+    <datalist id="funcoesMesa"><option value="palestrante"><option value="conferencista"><option value="debatedor(a)"><option value="mediador(a)"><option value="expositor(a)"><option value="coordenador(a)"><option value="facilitador(a)"><option value="relator(a)"><option value="componente"></datalist>
+  </section>
 </main>
 
 <div id="resultado" class="resultado oculto" role="alertdialog" aria-live="assertive">
@@ -242,9 +299,10 @@
   // ---------- abas ----------
   function abrirAba(id) {
     document.querySelectorAll("#abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === id));
-    ["abaLeitor", "abaPainel", "abaPresenca"].forEach((a) => $(a).classList.toggle("oculto", a !== id));
+    ["abaLeitor", "abaPainel", "abaPresenca", "abaCertificados"].forEach((a) => $(a).classList.toggle("oculto", a !== id));
     $("principal").classList.toggle("largo", id !== "abaLeitor");
-    if (id === "abaLeitor") ligarCamera(); else { desligarCamera(); carregarPainel(); }
+    if (id === "abaLeitor") ligarCamera();
+    else { desligarCamera(); if (id === "abaCertificados") carregarAvulsos(); else carregarPainel(); }
   }
   document.querySelectorAll("#abas button").forEach((b) => b.onclick = () => abrirAba(b.dataset.aba));
 
@@ -628,6 +686,105 @@
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     a.download = "relatorio-presenca-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
   };
+
+  // ---------- certificados de mesa e comissão ----------
+  const ATIV = (cfg.certificado && cfg.certificado.atividades) || [];
+  $("selAtividade").innerHTML = '<option value="">Escolha a atividade…</option>' +
+    ATIV.map((a, i) => `<option value="${i}">${esc(a.data.split(" de ")[0].padStart(2, "0"))}/12 · ${esc(a.titulo)}</option>`).join("") +
+    '<option value="outra">Outra atividade (digitar)…</option>';
+  $("selAtividade").onchange = () => $("outraAtividade").classList.toggle("oculto", $("selAtividade").value !== "outra");
+
+  let avulsos = [];
+  const fmtCH = (h) => String(h ?? "").replace(".", ",").replace(/,0$/, "");
+  async function carregarAvulsos() {
+    try {
+      avulsos = await API.listarAvulsos(sessao.pin);
+      $("avisoAvulsos").classList.add("oculto");
+    } catch (err) {
+      if (err.codigo === "PIN_INVALIDO") return alertaSessao();
+      avulsos = [];
+      $("avisoAvulsos").textContent = "Não foi possível carregar os cadastros. Se for o primeiro uso, rode o arquivo supabase-certificados.sql no SQL Editor do Supabase.";
+      $("avisoAvulsos").classList.remove("oculto");
+    }
+    desenharAvulsos();
+  }
+  function desenharAvulsos() {
+    const mesa = avulsos.filter((x) => x.tipo === "mesa"), eq = avulsos.filter((x) => x.tipo === "equipe");
+    $("contMesa").textContent = mesa.length ? `(${mesa.length})` : ""; $("contEquipe").textContent = eq.length ? `(${eq.length})` : "";
+    const acoes = (x) => `<td class="acoes-l"><button class="link" data-gerar="${x.id}" type="button">Gerar</button><button class="link" data-editar="${x.id}" type="button">Editar</button><button class="link perigo" data-excluir-av="${x.id}" type="button">Excluir</button></td>`;
+    $("listaMesa").innerHTML = mesa.map((x) => `<tr><td><b>${esc(x.nome)}</b></td><td>${esc(x.funcao || "—")}</td>
+        <td>${esc(x.mesa)}<br><small>${esc((x.atividade || "da mesa").replace(/^d[ao] /, ""))} · ${esc(x.data_mesa || "")}</small></td>${acoes(x)}</tr>`).join("")
+      || '<tr><td colspan="4" class="sub" style="padding:14px">Nenhum cadastro ainda.</td></tr>';
+    $("listaEquipe").innerHTML = eq.map((x) => `<tr><td><b>${esc(x.nome)}</b></td><td>${esc(fmtCH(x.carga_horaria))} h</td>${acoes(x)}</tr>`).join("")
+      || '<tr><td colspan="3" class="sub" style="padding:14px">Nenhum cadastro ainda.</td></tr>';
+    document.querySelectorAll("[data-lote]").forEach((b) => b.disabled = !avulsos.some((x) => x.tipo === b.dataset.lote));
+  }
+  const itemAvulso = (x) => x.tipo === "mesa"
+    ? { tipo: "mesa", nome: x.nome, funcao: x.funcao || "", atividade: x.atividade || "da mesa", mesa: x.mesa || "", dataMesa: x.data_mesa || "" }
+    : { tipo: "equipe", nome: x.nome, ch: fmtCH(x.carga_horaria) };
+
+  function limparForm(f) {
+    f.reset(); f.id.value = ""; f.classList.remove("editando");
+    f.querySelector("button:not([type=button])").textContent = "Cadastrar";
+    f.querySelector("[data-cancelar]").classList.add("oculto");
+    if (f.id === undefined) return;
+    if (f === $("formMesa")) $("outraAtividade").classList.add("oculto");
+    if (f === $("formEquipe")) { try { const ch = localStorage.getItem("cert_ch_equipe"); if (ch) f.carga_horaria.value = ch; } catch {} }
+  }
+  limparForm($("formEquipe"));
+  document.querySelectorAll("[data-cancelar]").forEach((b) => b.onclick = () => { limparForm(b.closest("form")); b.closest("form").querySelector(".vagas-msg").textContent = ""; });
+
+  async function salvar(f, dados) {
+    const msg = f.querySelector(".vagas-msg"), btn = f.querySelector("button:not([type=button])");
+    btn.disabled = true; msg.style.color = ""; msg.textContent = "Salvando…";
+    try {
+      const r = await API.salvarAvulso(dados, sessao.pin);
+      if (dados.tipo === "equipe") { try { localStorage.setItem("cert_ch_equipe", f.carga_horaria.value); } catch {} }
+      limparForm(f); msg.textContent = (dados.id ? "Alterado: " : "Cadastrado: ") + r.nome + " ✓";
+      await carregarAvulsos(); f.nome.focus();
+    } catch (err) {
+      if (err.codigo === "PIN_INVALIDO") return alertaSessao();
+      msg.style.color = "var(--erro)"; msg.textContent = err.message;
+    } finally { btn.disabled = false; }
+  }
+  $("formMesa").addEventListener("submit", (e) => {
+    e.preventDefault(); const f = e.target, esc_ = f.escolha.value;
+    const d = { tipo: "mesa", id: f.id.value, nome: f.nome.value, funcao: f.funcao.value };
+    if (esc_ === "outra") Object.assign(d, { atividade: f.atividade.value, mesa: f.mesa.value, data_mesa: f.data_mesa.value });
+    else if (esc_ !== "") { const a = ATIV[+esc_]; Object.assign(d, { atividade: a.atividade, mesa: a.titulo, data_mesa: a.data }); }
+    salvar(f, d);
+  });
+  $("formEquipe").addEventListener("submit", (e) => {
+    e.preventDefault(); const f = e.target;
+    salvar(f, { tipo: "equipe", id: f.id.value, nome: f.nome.value, carga_horaria: f.carga_horaria.value.replace(",", ".") });
+  });
+
+  $("abaCertificados").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.lote) { const itens = avulsos.filter((x) => x.tipo === b.dataset.lote).map(itemAvulso); if (itens.length) abrirLote(itens); return; }
+    const id = b.dataset.gerar || b.dataset.editar || b.dataset.excluirAv; if (!id) return;
+    const x = avulsos.find((y) => String(y.id) === String(id)); if (!x) return;
+    if (b.dataset.gerar) return abrirLote([itemAvulso(x)]);
+    if (b.dataset.editar) {
+      const f = x.tipo === "mesa" ? $("formMesa") : $("formEquipe");
+      limparForm(f); f.id.value = x.id; f.nome.value = x.nome;
+      if (x.tipo === "mesa") {
+        f.funcao.value = x.funcao || "";
+        const i = ATIV.findIndex((a) => a.titulo === x.mesa && a.data === x.data_mesa && a.atividade === x.atividade);
+        if (i >= 0) f.escolha.value = String(i);
+        else { f.escolha.value = "outra"; f.atividade.value = x.atividade || "da mesa"; f.mesa.value = x.mesa || ""; f.data_mesa.value = x.data_mesa || ""; $("outraAtividade").classList.remove("oculto"); }
+      } else f.carga_horaria.value = fmtCH(x.carga_horaria);
+      f.classList.add("editando"); f.querySelector("button:not([type=button])").textContent = "Salvar alteração";
+      f.querySelector("[data-cancelar]").classList.remove("oculto"); f.scrollIntoView({ behavior: "smooth", block: "center" }); f.nome.focus();
+      return;
+    }
+    if (b.dataset.excluirAv) {
+      if (!confirm(`Excluir o cadastro de ${x.nome}?`)) return;
+      b.disabled = true;
+      try { await API.excluirAvulso(x.id, sessao.pin); await carregarAvulsos(); }
+      catch (err) { if (err.codigo === "PIN_INVALIDO") return alertaSessao(); alert(err.message); b.disabled = false; }
+    }
+  });
 
   if (sessao) entrar();
 })();
