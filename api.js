@@ -16,6 +16,9 @@ window.API = (function () {
     VAGAS_INVALIDAS: "Informe um número de vagas válido (0 ou mais).",
     SESSAO_INVALIDA: "Este QR de presença não é válido. Leia o QR exibido no evento.",
     SESSAO_FECHADA: "A lista de presença deste período não está aberta.",
+    CERT_NAO_LIBERADO: "Os certificados ainda não foram liberados. Tente novamente mais tarde.",
+    REGRA_INVALIDA: "Confira a frequência mínima (0 a 100%) e as horas.",
+    SO_ONLINE: "Recurso disponível apenas com o Supabase configurado.",
     CERT_DADOS_INVALIDOS: "Preencha o nome completo e a atividade.",
     CERT_SEM_CARGA: "Informe a carga horária.",
     CERT_NAO_ENCONTRADO: "Cadastro não encontrado. Atualize a página.",
@@ -63,6 +66,12 @@ window.API = (function () {
     alternarSessao: (sessao, aberta, pin) => rpc("alternar_sessao", { p_sessao: sessao, p_aberta: aberta, p_pin: pin }),
     criarSessao: (dia, periodo, descricao, pin) => rpc("criar_sessao", { p_dia: dia, p_periodo: periodo, p_descricao: descricao || null, p_pin: pin }),
     excluirSessao: (sessao, pin) => rpc("excluir_sessao", { p_sessao: sessao, p_pin: pin }),
+    regraCertificado: () => rpc("regra_certificado"),
+    salvarRegraCertificado: (r, pin) => rpc("salvar_regra_certificado", { p_min: r.min, p_modo: r.modo, p_hp: r.hp, p_hf: r.hf, p_liberado: !!r.liberado, p_pin: pin }),
+    meusCertificados: (email) => rpc("meus_certificados", { p_email: email }),
+    validarCertificado: (codigo) => rpc("validar_certificado", { p_codigo: codigo }),
+    emitirParticipantes: (codigos, pin) => rpc("emitir_participantes", { p_codigos: codigos, p_pin: pin }),
+    emitirAvulsos: (ids, pin) => rpc("emitir_avulsos", { p_ids: ids.map(Number), p_pin: pin }),
     listarAvulsos: (pin) => rpc("listar_certificados_avulsos", { p_pin: pin }),
     salvarAvulso: (dados, pin) => rpc("salvar_certificado_avulso", { p_dados: dados, p_pin: pin }),
     excluirAvulso: (id, pin) => rpc("excluir_certificado_avulso", { p_id: id, p_pin: pin }),
@@ -105,7 +114,14 @@ window.API = (function () {
   // cadastros de mesa e comissão (demo)
   const KEY_AV = "evento_demo_avulsos";
 
+  const KEY_REGRA = "evento_demo_regra";
   const local = {
+    async regraCertificado() { return lerJ(KEY_REGRA, { min: 75, modo: "prop", hp: 3.3, hf: 16, liberado: false }); },
+    async salvarRegraCertificado(r, pin) { await espera(); checaPin(pin); localStorage.setItem(KEY_REGRA, JSON.stringify(r)); return r; },
+    async meusCertificados() { throw erro("SO_ONLINE"); },
+    async validarCertificado() { throw erro("SO_ONLINE"); },
+    async emitirParticipantes() { throw erro("SO_ONLINE"); },
+    async emitirAvulsos() { throw erro("SO_ONLINE"); },
     async listarAvulsos(pin) { await espera(); checaPin(pin); return lerJ(KEY_AV, []); },
     async salvarAvulso(d, pin) {
       await espera(); checaPin(pin);
@@ -237,6 +253,14 @@ window.UTIL = {
   esc: (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
   dataHora: (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "",
   formataCodigo: (c) => String(c || "").replace(/(.{5})(?=.)/g, "$1-"),
+  // certificado emitido pelo banco -> campos do modelo (certificado.html)
+  itemCertificado(c) {
+    const h = (v) => (v === null || v === undefined || v === "") ? "" : String(Math.round(Number(v) * 10) / 10).replace(".", ",");
+    if (c.tipo === "mesa") return { tipo: "mesa", nome: c.nome, funcao: c.funcao || "", atividade: c.atividade || "da mesa", mesa: c.mesa || "", dataMesa: c.data_mesa || "", codigo: c.codigo };
+    if (c.tipo === "equipe") return { tipo: "equipe", nome: c.nome, ch: h(c.ch), codigo: c.codigo };
+    return { tipo: "participante", nome: c.nome, gt: c.gt || "", ch: h(c.ch), codigo: c.codigo };
+  },
+  urlValidacao: (codigo) => new URL("validar.html" + (codigo ? "?c=" + encodeURIComponent(codigo) : ""), location.href).href,
   // Desenha o QR num canvas (nítido, bom para baixar e imprimir)
   desenhaQR(canvas, texto, tamanho = 280) {
     const qr = qrcode(0, "M"); qr.addData(texto); qr.make();

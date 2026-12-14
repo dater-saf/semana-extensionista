@@ -57,3 +57,10 @@ Sem configurar nada, abra `index.html` num servidor local (`python3 -m http.serv
 2. No credenciamento, aba **Certificados**: cadastre os participantes de mesa (nome, como participou e a atividade da programação) e a comissão organizadora (nome e carga horária).
 3. Use **Gerar** em cada linha ou **Gerar todos** para um PDF único (na janela de impressão, escolha "Salvar como PDF").
 4. As atividades da lista ficam em `certificado.atividades`, no `config.js`. Para uma atividade fora da lista, escolha "Outra atividade".
+
+## Meu certificado e validação
+
+1. No Supabase, rode `supabase-validacao.sql` no SQL Editor (uma vez, depois dos outros). **Não suba este arquivo para o GitHub.**
+2. No credenciamento, aba **Presença**: confira a frequência mínima e a carga horária (ficam salvas no banco) e marque **Liberar a página Meu certificado**.
+3. Divulgue o link `meu-certificado.html`: a pessoa digita o e-mail e baixa o PDF. Para mesa e comissão, cadastre o e-mail na aba **Certificados**.
+4. Todo certificado sai com um código e um QR code no rodapé; qualquer pessoa confere em `validar.html`.
