@@ -39,8 +39,8 @@ window.EVENTO_CONFIG = {
     local: "no Palácio do Desenvolvimento – INCRA, em Brasília/DF",
     cidadeData: "Brasília/DF, 10 de dezembro de 2026.",
     assinaturas: [
-      // cada "\n" no cargo vira uma quebra de linha no certificado
-      { nome: "Cecília Tayse Muniz Teixeira", imagem: "img/assinatura-cecilia.png", cargo: "Coordenadora-Geral de Formação, Construção do Conhecimento e Fomento à Ater\nCGATER/DATER/SAF/MDA" },
+      // cada "\n" no cargo vira uma quebra de linha; "descer" baixa a assinatura (em mm)
+      { nome: "Cecília Tayse Muniz Teixeira", imagem: "img/assinatura-cecilia.png", descer: 1.4, cargo: "Coordenadora-Geral de Formação, Construção do Conhecimento e Fomento à Ater\nCGATER/DATER/SAF/MDA" },
       { nome: "Marenilson Batista da Silva", imagem: "img/assinatura-marenilson.png", cargo: "Diretor de Assistência Técnica e Extensão Rural\nDATER/SAF/MDA" },
     ],
   },
