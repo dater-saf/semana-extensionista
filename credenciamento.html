@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Credenciamento</title>
-<link rel="stylesheet" href="estilo.css?v=20261214a">
-<script src="config.js?v=20261214a"></script>
-<script src="api.js?v=20261214a"></script>
+<link rel="stylesheet" href="estilo.css?v=20261214b">
+<script src="config.js?v=20261214b"></script>
+<script src="api.js?v=20261214b"></script>
 <script src="lib/html5-qrcode.min.js"></script>
 <script src="lib/qrcode-generator.js"></script>
 <style>
@@ -74,6 +74,14 @@
   .form-cert .botoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .form-cert.editando { outline: 2px solid var(--verde); }
   @media (max-width: 640px) { .form-cert .linha-f, .form-cert .linha-f.tres { grid-template-columns: 1fr; } }
+  .divulgar { background: #f6faf7; border: 1.5px solid var(--verde-claro); border-radius: 12px; padding: 16px; margin-top: 12px; }
+  .bloco-cert.divulgar + .bloco-cert { border-top: 0; }
+  .div-opcoes { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; font-size: 13px; }
+  .div-opcoes label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+  .div-opcoes select { width: auto; padding: 7px 10px; }
+  .blocos-email { display: flex; flex-wrap: wrap; gap: 8px; }
+  .campo-div { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .campo-div input, .campo-div textarea { font: inherit; font-weight: 400; font-size: 14px; padding: 9px 11px; border: 1px solid var(--linha); border-radius: 8px; width: 100%; line-height: 1.5; resize: vertical; }
   .tab-cert td { vertical-align: middle; } .tab-cert .acoes-l { white-space: nowrap; text-align: right; }
   .tab-cert .acoes-l .link { font-size: 13px; margin-left: 10px; }
   .regra-cert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--verde-claro); border-radius: 10px; padding: 12px; margin: 4px 0 12px; font-size: 14px; }
@@ -226,6 +234,35 @@
     <p class="sub">Cadastre quem participou de mesas e quem integrou a comissão organizadora. Com o e-mail cadastrado, a pessoa também baixa o certificado pela página Meu certificado (depois de liberada na aba Presença). Os certificados de participação ficam na aba Presença.</p>
     <div id="avisoAvulsos" class="aviso info oculto"></div>
 
+    <div class="bloco-cert divulgar" id="divulgar">
+      <div class="cab-bloco"><h3>Divulgar certificados</h3>
+        <button class="btn sec peq" type="button" id="btnAtualizarDiv">Atualizar lista</button></div>
+      <p class="sub" style="margin:4px 0 10px">Copie os e-mails para o campo <b>Cco</b> (cópia oculta) e use o texto abaixo. Para evitar bloqueio por spam, envie em blocos.</p>
+      <div class="div-opcoes">
+        <label>Quem recebe
+          <select id="divQuem"><option value="todos">Todos os inscritos + mesa e comissão</option><option value="aptos">Só quem tem certificado disponível</option></select>
+        </label>
+        <label>Separador
+          <select id="divSep"><option value="; ">ponto e vírgula (Outlook, gov.br)</option><option value=", ">vírgula (Gmail)</option></select>
+        </label>
+        <label>Blocos de
+          <select id="divBloco"><option value="50">50 e-mails</option><option value="100">100 e-mails</option><option value="0">todos juntos</option></select>
+        </label>
+        <button class="btn peq" type="button" id="btnCSVEmails">Baixar lista (CSV)</button>
+      </div>
+      <p class="sub" id="divResumo" style="margin:10px 0 6px;font-size:14px"></p>
+      <div class="blocos-email" id="divBlocos"></div>
+
+      <h4 style="margin:18px 0 6px">Texto do e-mail</h4>
+      <label class="campo-div">Assunto<input id="divAssunto" autocomplete="off"></label>
+      <label class="campo-div">Mensagem<textarea id="divCorpo" rows="16"></textarea></label>
+      <div class="div-opcoes">
+        <button class="btn peq" type="button" id="btnCopiaTexto">Copiar assunto e mensagem</button>
+        <a class="btn sec peq" id="btnMailto" href="#">Abrir no programa de e-mail</a>
+        <button class="link" type="button" id="btnTextoPadrao">Voltar ao texto padrão</button>
+      </div>
+    </div>
+
     <div class="bloco-cert">
       <div class="cab-bloco"><h3>Participantes de mesa <small class="sub" id="contMesa" style="font-weight:400"></small></h3>
         <button class="btn peq" type="button" data-lote="mesa">Gerar todos</button></div>
@@ -311,7 +348,7 @@
     ["abaLeitor", "abaPainel", "abaPresenca", "abaCertificados"].forEach((a) => $(a).classList.toggle("oculto", a !== id));
     $("principal").classList.toggle("largo", id !== "abaLeitor");
     if (id === "abaLeitor") ligarCamera();
-    else { desligarCamera(); if (id === "abaCertificados") carregarAvulsos(); else carregarPainel(); if (id === "abaPresenca") carregarRegra(); }
+    else { desligarCamera(); if (id === "abaCertificados") carregarAvulsos().then(carregarDivulgacao); else carregarPainel(); if (id === "abaPresenca") carregarRegra(); }
   }
   document.querySelectorAll("#abas button").forEach((b) => b.onclick = () => abrirAba(b.dataset.aba));
 
@@ -829,6 +866,103 @@
       catch (err) { if (err.codigo === "PIN_INVALIDO") return alertaSessao(); alert(err.message); b.disabled = false; }
     }
   });
+
+  // ---------- divulgação: lista de e-mails e texto ----------
+  const urlMeu = new URL("meu-certificado.html", location.href).href, urlVal = new URL("validar.html", location.href).href;
+  const C2 = cfg.certificado || {};
+  const TEXTO_PADRAO = {
+    assunto: `Certificados disponíveis – ${cfg.nome}`,
+    corpo: `Prezada participante, prezado participante,
+
+Agradecemos sua participação na ${cfg.nome}, realizada ${C2.periodo || ""}${C2.local ? ", " + C2.local : ""}. Sua presença e suas contribuições foram fundamentais para os debates sobre a valorização de extensionistas, a formação e a construção coletiva da Escola Nacional de Formação em Ater.
+
+Os certificados já estão disponíveis para download no site do evento:
+${urlMeu}
+
+Para baixar, basta informar o mesmo e-mail utilizado na inscrição. Participantes de mesas e integrantes da comissão organizadora devem usar o e-mail informado à organização. O certificado de participação é emitido conforme a frequência registrada nas listas de presença.
+
+Cada certificado traz um código e um QR code que permitem verificar sua autenticidade em:
+${urlVal}
+
+Em caso de dúvidas, basta responder a este e-mail.
+
+Atenciosamente,
+
+Departamento de Assistência Técnica e Extensão Rural
+DATER/SAF/MDA`,
+  };
+  function carregaTexto() {
+    let t = null; try { t = JSON.parse(localStorage.getItem("div_texto")); } catch {}
+    $("divAssunto").value = (t && t.assunto) || TEXTO_PADRAO.assunto;
+    $("divCorpo").value = (t && t.corpo) || TEXTO_PADRAO.corpo;
+    atualizaMailto();
+  }
+  function atualizaMailto() {
+    $("btnMailto").href = "mailto:?subject=" + encodeURIComponent($("divAssunto").value) + "&body=" + encodeURIComponent($("divCorpo").value);
+  }
+  ["divAssunto", "divCorpo"].forEach((id) => $(id).addEventListener("input", () => {
+    try { localStorage.setItem("div_texto", JSON.stringify({ assunto: $("divAssunto").value, corpo: $("divCorpo").value })); } catch {}
+    atualizaMailto();
+  }));
+  $("btnTextoPadrao").onclick = () => { if (!confirm("Substituir o texto atual pelo texto padrão?")) return; try { localStorage.removeItem("div_texto"); } catch {} carregaTexto(); };
+  async function copiar(texto, botao, rotulo) {
+    try { await navigator.clipboard.writeText(texto); }
+    catch { const t = document.createElement("textarea"); t.value = texto; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    if (botao) { botao.textContent = "Copiado ✓"; setTimeout(() => { botao.textContent = rotulo; }, 1800); }
+  }
+  $("btnCopiaTexto").onclick = (e) => copiar(`Assunto: ${$("divAssunto").value}\n\n${$("divCorpo").value}`, e.target, "Copiar assunto e mensagem");
+
+  let destinatarios = [], blocosEmail = [];
+  async function carregarDivulgacao() {
+    carregaTexto();
+    $("divResumo").textContent = "Carregando e-mails…"; $("divBlocos").innerHTML = "";
+    try {
+      const [painel, regra] = await Promise.all([API.painel(sessao.pin), API.regraCertificado().catch(() => null)]);
+      dados = painel; if (regra) preencheRegra(regra);
+      montaDestinatarios();
+    } catch (err) {
+      if (err.codigo === "PIN_INVALIDO") return alertaSessao();
+      $("divResumo").textContent = "Não foi possível carregar a lista: " + err.message;
+    }
+  }
+  function montaDestinatarios() {
+    if (!dados) return;
+    const soAptos = $("divQuem").value === "aptos", mapa = new Map();
+    const add = (email, nome, origem) => {
+      const e = String(email || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
+      if (!mapa.has(e)) mapa.set(e, { email: e, nome, origem: [] });
+      if (!mapa.get(e).origem.includes(origem)) mapa.get(e).origem.push(origem);
+    };
+    const linhas = dados.sessoes ? relatorioLinhas() : dados.inscricoes.map((i) => ({ ...i, total: 0, pct: 0 }));
+    linhas.forEach((r) => { if (!soAptos || aptoCert(r)) add(r.email, r.nome, "participante"); });
+    avulsos.forEach((x) => add(x.email, x.nome, x.tipo === "mesa" ? "mesa" : "comissão"));
+    destinatarios = [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const semEmail = avulsos.filter((x) => !x.email).length;
+    $("divResumo").textContent = `${destinatarios.length} e-mail${destinatarios.length === 1 ? "" : "s"}` +
+      (soAptos ? ` com certificado disponível (frequência mínima de ${regraCert().min}%)` : " cadastrados") +
+      (semEmail ? ` · ${semEmail} cadastro${semEmail === 1 ? "" : "s"} de mesa/comissão sem e-mail` : "") +
+      (regraSalva && !regraSalva.liberado ? " · Atenção: a página Meu certificado ainda não foi liberada (aba Presença)." : "");
+    const n = Number($("divBloco").value) || destinatarios.length || 1;
+    blocosEmail = []; for (let i = 0; i < destinatarios.length; i += n) blocosEmail.push(destinatarios.slice(i, i + n));
+    $("divBlocos").innerHTML = blocosEmail.map((b, i) => `<button class="btn sec peq" type="button" data-bloco="${i}">Copiar ${blocosEmail.length > 1 ? `bloco ${i + 1} (${b.length})` : `todos (${b.length})`}</button>`).join("");
+  }
+  $("divBlocos").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bloco]"); if (!b) return;
+    const rotulo = b.textContent;
+    copiar(blocosEmail[+b.dataset.bloco].map((d) => d.email).join($("divSep").value), b, rotulo);
+    b.classList.remove("sec");
+  });
+  ["divQuem", "divSep", "divBloco"].forEach((id) => $(id).addEventListener("change", montaDestinatarios));
+  $("btnAtualizarDiv").onclick = async () => { await carregarAvulsos(); carregarDivulgacao(); };
+  $("btnCSVEmails").onclick = () => {
+    if (!destinatarios.length) return;
+    const cel = (v) => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const csv = "﻿" + [["Nome", "E-mail", "Certificados"]].concat(destinatarios.map((d) => [d.nome, d.email, d.origem.join(", ")])).map((l) => l.map(cel).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "emails-certificados-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  };
 
   if (sessao) entrar();
 })();
