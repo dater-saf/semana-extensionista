@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Credenciamento</title>
-<link rel="stylesheet" href="estilo.css?v=20261214b">
-<script src="config.js?v=20261214b"></script>
-<script src="api.js?v=20261214b"></script>
+<link rel="stylesheet" href="estilo.css?v=20261214c">
+<script src="config.js?v=20261214c"></script>
+<script src="api.js?v=20261214c"></script>
 <script src="lib/html5-qrcode.min.js"></script>
 <script src="lib/qrcode-generator.js"></script>
 <style>
@@ -80,8 +80,6 @@
   .div-opcoes label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
   .div-opcoes select { width: auto; padding: 7px 10px; }
   .blocos-email { display: flex; flex-wrap: wrap; gap: 8px; }
-  .campo-div { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
-  .campo-div input, .campo-div textarea { font: inherit; font-weight: 400; font-size: 14px; padding: 9px 11px; border: 1px solid var(--linha); border-radius: 8px; width: 100%; line-height: 1.5; resize: vertical; }
   .tab-cert td { vertical-align: middle; } .tab-cert .acoes-l { white-space: nowrap; text-align: right; }
   .tab-cert .acoes-l .link { font-size: 13px; margin-left: 10px; }
   .regra-cert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--verde-claro); border-radius: 10px; padding: 12px; margin: 4px 0 12px; font-size: 14px; }
@@ -235,9 +233,9 @@
     <div id="avisoAvulsos" class="aviso info oculto"></div>
 
     <div class="bloco-cert divulgar" id="divulgar">
-      <div class="cab-bloco"><h3>Divulgar certificados</h3>
+      <div class="cab-bloco"><h3>Lista de e-mails</h3>
         <button class="btn sec peq" type="button" id="btnAtualizarDiv">Atualizar lista</button></div>
-      <p class="sub" style="margin:4px 0 10px">Copie os e-mails para o campo <b>Cco</b> (cópia oculta) e use o texto abaixo. Para evitar bloqueio por spam, envie em blocos.</p>
+      <p class="sub" style="margin:4px 0 10px">Copie os e-mails e cole no campo <b>Cco</b> (cópia oculta) do e-mail institucional. Para evitar bloqueio por spam, envie em blocos.</p>
       <div class="div-opcoes">
         <label>Quem recebe
           <select id="divQuem"><option value="todos">Todos os inscritos + mesa e comissão</option><option value="aptos">Só quem tem certificado disponível</option></select>
@@ -253,14 +251,6 @@
       <p class="sub" id="divResumo" style="margin:10px 0 6px;font-size:14px"></p>
       <div class="blocos-email" id="divBlocos"></div>
 
-      <h4 style="margin:18px 0 6px">Texto do e-mail</h4>
-      <label class="campo-div">Assunto<input id="divAssunto" autocomplete="off"></label>
-      <label class="campo-div">Mensagem<textarea id="divCorpo" rows="16"></textarea></label>
-      <div class="div-opcoes">
-        <button class="btn peq" type="button" id="btnCopiaTexto">Copiar assunto e mensagem</button>
-        <a class="btn sec peq" id="btnMailto" href="#">Abrir no programa de e-mail</a>
-        <button class="link" type="button" id="btnTextoPadrao">Voltar ao texto padrão</button>
-      </div>
     </div>
 
     <div class="bloco-cert">
@@ -867,54 +857,14 @@
     }
   });
 
-  // ---------- divulgação: lista de e-mails e texto ----------
-  const urlMeu = new URL("meu-certificado.html", location.href).href, urlVal = new URL("validar.html", location.href).href;
-  const C2 = cfg.certificado || {};
-  const TEXTO_PADRAO = {
-    assunto: `Certificados disponíveis – ${cfg.nome}`,
-    corpo: `Prezada participante, prezado participante,
-
-Agradecemos sua participação na ${cfg.nome}, realizada ${C2.periodo || ""}${C2.local ? ", " + C2.local : ""}. Sua presença e suas contribuições foram fundamentais para os debates sobre a valorização de extensionistas, a formação e a construção coletiva da Escola Nacional de Formação em Ater.
-
-Os certificados já estão disponíveis para download no site do evento:
-${urlMeu}
-
-Para baixar, basta informar o mesmo e-mail utilizado na inscrição. Participantes de mesas e integrantes da comissão organizadora devem usar o e-mail informado à organização. O certificado de participação é emitido conforme a frequência registrada nas listas de presença.
-
-Cada certificado traz um código e um QR code que permitem verificar sua autenticidade em:
-${urlVal}
-
-Em caso de dúvidas, basta responder a este e-mail.
-
-Atenciosamente,
-
-Departamento de Assistência Técnica e Extensão Rural
-DATER/SAF/MDA`,
-  };
-  function carregaTexto() {
-    let t = null; try { t = JSON.parse(localStorage.getItem("div_texto")); } catch {}
-    $("divAssunto").value = (t && t.assunto) || TEXTO_PADRAO.assunto;
-    $("divCorpo").value = (t && t.corpo) || TEXTO_PADRAO.corpo;
-    atualizaMailto();
-  }
-  function atualizaMailto() {
-    $("btnMailto").href = "mailto:?subject=" + encodeURIComponent($("divAssunto").value) + "&body=" + encodeURIComponent($("divCorpo").value);
-  }
-  ["divAssunto", "divCorpo"].forEach((id) => $(id).addEventListener("input", () => {
-    try { localStorage.setItem("div_texto", JSON.stringify({ assunto: $("divAssunto").value, corpo: $("divCorpo").value })); } catch {}
-    atualizaMailto();
-  }));
-  $("btnTextoPadrao").onclick = () => { if (!confirm("Substituir o texto atual pelo texto padrão?")) return; try { localStorage.removeItem("div_texto"); } catch {} carregaTexto(); };
+  // ---------- lista de e-mails para divulgação ----------
   async function copiar(texto, botao, rotulo) {
     try { await navigator.clipboard.writeText(texto); }
     catch { const t = document.createElement("textarea"); t.value = texto; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
     if (botao) { botao.textContent = "Copiado ✓"; setTimeout(() => { botao.textContent = rotulo; }, 1800); }
   }
-  $("btnCopiaTexto").onclick = (e) => copiar(`Assunto: ${$("divAssunto").value}\n\n${$("divCorpo").value}`, e.target, "Copiar assunto e mensagem");
-
   let destinatarios = [], blocosEmail = [];
   async function carregarDivulgacao() {
-    carregaTexto();
     $("divResumo").textContent = "Carregando e-mails…"; $("divBlocos").innerHTML = "";
     try {
       const [painel, regra] = await Promise.all([API.painel(sessao.pin), API.regraCertificado().catch(() => null)]);
