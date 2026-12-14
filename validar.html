@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validar certificado</title>
+<link rel="stylesheet" href="estilo.css?v=20261214a">
+<script src="config.js?v=20261214a"></script>
+<script src="api.js?v=20261214a"></script>
+<style>
+  main.val { margin-top: 20px; }
+  .res { margin-top: 20px; border-radius: 12px; padding: 18px; }
+  .res.ok { background: var(--verde-claro); border: 1.5px solid var(--verde); }
+  .res.nao { background: var(--erro-fundo); border: 1.5px solid #f0b4ae; color: var(--erro); }
+  .res h3 { margin: 0 0 10px; font-size: 20px; }
+  .res.ok h3 { color: var(--ok); }
+  .res dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 15px; }
+  .res dt { color: var(--suave); }
+  .res dd { margin: 0; font-weight: 600; }
+  @media (max-width: 480px) { .res dl { grid-template-columns: 1fr; gap: 0; } .res dd { margin-bottom: 8px; } }
+  input[name=codigo] { text-transform: uppercase; font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; }
+</style>
+</head>
+<body>
+<header class="marca-topo">
+  <div class="conteudo">
+    <h1 class="sr" id="evNome"></h1>
+    <img src="img/cabecalho.png" alt="" class="marca" width="1713" height="291">
+  </div>
+</header>
+
+<main class="val">
+  <section class="cartao">
+    <h2>Validar certificado</h2>
+    <p class="sub">Digite o código de validação impresso no rodapé do certificado ou leia o QR code dele.</p>
+    <form id="form" novalidate>
+      <label class="campo"><span>Código de validação</span><input type="text" name="codigo" placeholder="XXXXX-XXXXX" maxlength="14" autocomplete="off" required></label>
+      <button class="btn largo" id="btn" type="submit">Validar</button>
+    </form>
+    <div id="res" class="res oculto" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer class="rodape-inst">
+  <img src="img/rodape.png" alt="ATER — Assistência Técnica e Extensão Rural · Ministério do Desenvolvimento Agrário e Agricultura Familiar · Governo do Brasil" width="1617" height="224">
+</footer>
+
+<script>
+(function () {
+  const cfg = window.EVENTO_CONFIG, $ = (id) => document.getElementById(id), C = cfg.certificado || {};
+  document.title = "Validar certificado — " + cfg.nome;
+  $("evNome").textContent = cfg.nome;
+  const TIPOS = { participante: "Participação", mesa: "Participação em mesa", equipe: "Equipe organizadora" };
+  const h = (v) => String(Math.round(Number(v) * 10) / 10).replace(".", ",");
+
+  function linha(dl, rotulo, valor) {
+    if (!valor) return;
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = rotulo; dd.textContent = valor; dl.append(dt, dd);
+  }
+
+  async function validar(codigo) {
+    const res = $("res");
+    $("btn").disabled = true; $("btn").textContent = "Validando…";
+    try {
+      const r = await API.validarCertificado(codigo);
+      res.innerHTML = "";
+      const h3 = document.createElement("h3");
+      if (r.valido) {
+        res.className = "res ok"; h3.textContent = "✓ Certificado válido";
+        const dl = document.createElement("dl");
+        linha(dl, "Nome", r.nome);
+        linha(dl, "Tipo", TIPOS[r.tipo] || r.tipo);
+        linha(dl, "Evento", cfg.nome);
+        linha(dl, "Período", C.periodo ? C.periodo.replace(/^de /, "") : "");
+        if (r.tipo === "mesa") { linha(dl, "Participou como", r.funcao); linha(dl, "Atividade", r.mesa); linha(dl, "Data", r.data_mesa); }
+        if (r.tipo === "participante") linha(dl, "Grupo de trabalho", r.gt);
+        if (r.ch) linha(dl, "Carga horária", h(r.ch) + " horas");
+        linha(dl, "Código", UTIL.formataCodigo(r.codigo));
+        linha(dl, "Emitido em", new Date(r.emitido_em).toLocaleDateString("pt-BR"));
+        res.append(h3, dl);
+      } else {
+        res.className = "res nao"; h3.textContent = "Código não encontrado";
+        const p = document.createElement("p"); p.style.margin = "0";
+        p.textContent = "Não existe certificado com este código. Confira se digitou corretamente (o código tem 10 letras e números).";
+        res.append(h3, p);
+      }
+    } catch (e) {
+      res.className = "res nao"; res.textContent = e.message;
+    } finally { $("btn").disabled = false; $("btn").textContent = "Validar"; }
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const c = $("form").codigo.value.replace(/[^A-Za-z0-9]/g, "");
+    if (c.length < 6) { $("res").className = "res nao"; $("res").textContent = "Digite o código completo."; return; }
+    history.replaceState(null, "", "?c=" + c.toUpperCase());
+    validar(c);
+  });
+
+  const inicial = new URLSearchParams(location.search).get("c");
+  if (inicial) { $("form").codigo.value = UTIL.formataCodigo(inicial.toUpperCase()); validar(inicial); }
+})();
+</script>
+</body>
+</html>

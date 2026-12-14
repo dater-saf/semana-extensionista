@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Certificado</title>
-<script src="config.js?v=20261210c"></script>
+<script src="config.js?v=20261214a"></script>
+<script src="lib/qrcode-generator.js"></script>
+<script src="api.js?v=20261214a"></script>
 <style>
   @font-face { font-family: "Montserrat"; src: url("fonts/montserrat.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
   @font-face { font-family: "Lora"; src: url("fonts/lora-italic.woff2") format("woff2"); font-style: italic; font-weight: 400 700; font-display: block; }
@@ -58,9 +60,13 @@
   .assinatura b { display: block; font-size: 10.5pt; }
 
   .rodape { display: flex; justify-content: space-between; align-items: flex-end; border-top: .3mm solid #d6ddd8; padding-top: 3mm; }
-  .rodape img { width: 120mm; height: auto; margin-left: auto; order: 2; }
-  .rodape small { order: 1; }
-  .rodape small { font-size: 7.5pt; color: #6b766f; }
+  .rodape > img { width: 120mm; height: auto; margin-left: auto; order: 2; }
+  .validacao { order: 1; display: flex; align-items: center; gap: 3mm; font-size: 7.6pt; line-height: 1.35; color: #4d5852; }
+  .validacao:empty { display: none; }
+  .validacao canvas { width: 17mm; height: 17mm; image-rendering: pixelated; }
+  .validacao b { font-size: 9.5pt; color: #1c2420; letter-spacing: .04em; }
+  .ferramentas button.sec { background: transparent; color: #fff; border: 1.5px solid #fff; }
+  .ferramentas button:disabled { opacity: .6; cursor: wait; }
 
   @media print {
     body { background: #fff; }
@@ -91,7 +97,8 @@
   <label class="nao-mesa grande" id="campoGT">GT (opcional)<input name="gt" list="gts" placeholder="GT1 — …"></label>
   <label class="nao-mesa">Carga horária (h)<input name="ch" inputmode="numeric" style="min-width:70px;width:90px"></label>
   <span class="lote-info" id="loteInfo"></span>
-  <button type="button" id="imprimir">Imprimir / salvar PDF</button>
+  <button type="button" id="baixarPdf">Baixar PDF</button>
+  <button type="button" id="imprimir" class="sec">Imprimir</button>
   <datalist id="funcoes"><option value="palestrante"><option value="debatedor(a)"><option value="mediador(a)"><option value="expositor(a)"></datalist>
   <datalist id="gts"></datalist>
 </form>
@@ -114,7 +121,7 @@
 
     <div class="rodape">
       <img src="img/rodape.png" alt="ATER · Ministério do Desenvolvimento Agrário e Agricultura Familiar · Governo do Brasil">
-      <small class="codigo"></small>
+      <div class="validacao"></div>
     </div>
   </div>
   <div class="listras baixo"><i></i><i></i><i></i><i></i></div>
@@ -166,7 +173,16 @@
     el.querySelector(".data-local").textContent = C.cidadeData || "";
     el.querySelector(".assinaturas").innerHTML = (C.assinaturas || []).map((a) =>
       `<div class="assinatura"><div class="linha"></div><b>${v(a.nome, "Nome")}</b>${esc(a.cargo).replace(/\n/g, "<br>")}</div>`).join("");
-    el.querySelector(".codigo").textContent = d.codigo ? "Código de verificação: " + d.codigo : "";
+    const val = el.querySelector(".validacao");
+    if (d.codigo) {
+      const url = UTIL.urlValidacao(d.codigo), q = document.createElement("canvas");
+      UTIL.desenhaQR(q, url, 160);
+      const t = document.createElement("div");
+      t.innerHTML = `Código de validação<br><b></b><br>Valide em <span></span>`;
+      t.querySelector("b").textContent = UTIL.formataCodigo(d.codigo);
+      t.querySelector("span").textContent = UTIL.urlValidacao().replace(/^https?:\/\//, "");
+      val.append(q, t);
+    }
     return el;
   }
 
@@ -178,7 +194,8 @@
     if (lote) {
       f.classList.add("lote");
       folhas.replaceChildren(...lote.itens.map((d) => folha({ tipo: "participante", ...d, ch: String(d.ch ?? "") })));
-      document.getElementById("loteInfo").textContent = `${lote.itens.length} certificado${lote.itens.length === 1 ? "" : "s"} — use "Salvar como PDF" na janela de impressão`;
+      ajustaZoom && setTimeout(ajustaZoom);
+      document.getElementById("loteInfo").textContent = `${lote.itens.length} certificado${lote.itens.length === 1 ? "" : "s"}`;
       document.title = "Certificados de participação (" + lote.itens.length + ")";
       return;
     }
@@ -192,7 +209,43 @@
   }
   f.addEventListener("input", desenha);
   document.getElementById("imprimir").onclick = () => window.print();
+
+  // tela pequena: reduz a folha para caber (não afeta impressão nem PDF)
+  function ajustaZoom() {
+    const z = Math.min(1, (window.innerWidth - 16) / (297 * 96 / 25.4));
+    document.querySelectorAll(".folha").forEach((el) => el.style.zoom = z < 1 ? z.toFixed(3) : "");
+  }
+  window.addEventListener("resize", ajustaZoom);
+
+  // PDF gerado no próprio navegador (funciona no celular)
+  const carregaScript = (src) => new Promise((ok, falha) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = falha; document.head.appendChild(sc); });
+  const nomeArquivo = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-") || "certificado";
+  document.getElementById("baixarPdf").onclick = async () => {
+    const b = document.getElementById("baixarPdf"), txt = b.textContent;
+    b.disabled = true; b.textContent = "Gerando PDF…";
+    try {
+      if (!window.html2canvas) await carregaScript("lib/html2canvas.min.js");
+      if (!window.jspdf) await carregaScript("lib/jspdf.umd.min.js");
+      await document.fonts.ready;
+      const pdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+      const lista = [...document.querySelectorAll(".folha")];
+      for (let i = 0; i < lista.length; i++) {
+        const el = lista[i], zoom = el.style.zoom; el.style.zoom = "";
+        if (lista.length > 1) b.textContent = `Gerando ${i + 1} de ${lista.length}…`;
+        const canvas = await window.html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+        el.style.zoom = zoom;
+        if (i) pdf.addPage("a4", "landscape");
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 210);
+      }
+      const nomes = lista.length === 1 ? lista[0].querySelector(".nome").textContent : "certificados-" + lista.length;
+      pdf.save("Certificado-" + nomeArquivo(nomes) + ".pdf");
+    } catch (e) {
+      alert("Não foi possível gerar o PDF neste navegador. Use o botão Imprimir e escolha Salvar como PDF.");
+    } finally { b.disabled = false; b.textContent = txt; }
+  };
   desenha();
+  ajustaZoom();
+  f.addEventListener("input", ajustaZoom);
 })();
 </script>
 </body>
