@@ -40,8 +40,8 @@ window.EVENTO_CONFIG = {
     cidadeData: "Brasília/DF, 10 de dezembro de 2026.",
     assinaturas: [
       // cada "\n" no cargo vira uma quebra de linha no certificado
-      { nome: "Cecília Tayse Muniz Teixeira", cargo: "Coordenadora-Geral de Formação, Construção do Conhecimento e Fomento à Ater\nCGATER/DATER/SAF/MDA" },
-      { nome: "Marenilson Batista da Silva", cargo: "Diretor de Assistência Técnica e Extensão Rural\nDATER/SAF/MDA" },
+      { nome: "Cecília Tayse Muniz Teixeira", imagem: "img/assinatura-cecilia.png", cargo: "Coordenadora-Geral de Formação, Construção do Conhecimento e Fomento à Ater\nCGATER/DATER/SAF/MDA" },
+      { nome: "Marenilson Batista da Silva", imagem: "img/assinatura-marenilson.png", cargo: "Diretor de Assistência Técnica e Extensão Rural\nDATER/SAF/MDA" },
     ],
   },
 
