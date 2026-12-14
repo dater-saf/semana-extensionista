@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Certificado</title>
-<script src="config.js?v=20261214d"></script>
+<script src="config.js?v=20261214e"></script>
 <script src="lib/qrcode-generator.js"></script>
-<script src="api.js?v=20261214d"></script>
+<script src="api.js?v=20261214e"></script>
 <style>
   @font-face { font-family: "Montserrat"; src: url("fonts/montserrat.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
   @font-face { font-family: "Lora"; src: url("fonts/lora-italic.woff2") format("woff2"); font-style: italic; font-weight: 400 700; font-display: block; }
@@ -59,7 +59,7 @@
   .assinatura .linha { border-top: .3mm solid #1c2420; margin-bottom: 1.5mm; height: 12mm; border-top-width: 0; border-bottom: .3mm solid #1c2420; }
   .assinatura b { display: block; font-size: 10.5pt; }
   .assinatura .linha { position: relative; }
-  .assinatura .linha img { position: absolute; left: 50%; bottom: -1.2mm; transform: translateX(-50%); height: 13mm; width: auto; max-width: 78mm; }
+  .assinatura .linha img { position: absolute; left: 50%; bottom: -1.2mm; transform: translateX(-50%); height: 10.5mm; width: auto; max-width: 64mm; }
 
   .rodape { display: flex; justify-content: space-between; align-items: flex-end; border-top: .3mm solid #d6ddd8; padding-top: 3mm; }
   .rodape > img { width: 120mm; height: auto; margin-left: auto; order: 2; }
@@ -174,7 +174,7 @@
     el.querySelector(".texto").innerHTML = `<p>${m.texto(d)}</p>`;
     el.querySelector(".data-local").textContent = C.cidadeData || "";
     el.querySelector(".assinaturas").innerHTML = (C.assinaturas || []).map((a) =>
-      `<div class="assinatura"><div class="linha">${a.imagem ? `<img src="${esc(a.imagem)}" alt="">` : ""}</div><b>${v(a.nome, "Nome")}</b>${esc(a.cargo).replace(/\n/g, "<br>")}</div>`).join("");
+      `<div class="assinatura"><div class="linha">${a.imagem ? `<img src="${esc(a.imagem)}" alt=""${a.descer ? ` style="bottom:${-1.2 - Number(a.descer)}mm"` : ""}>` : ""}</div><b>${v(a.nome, "Nome")}</b>${esc(a.cargo).replace(/\n/g, "<br>")}</div>`).join("");
     const val = el.querySelector(".validacao");
     if (d.codigo) {
       const url = UTIL.urlValidacao(d.codigo), q = document.createElement("canvas");
