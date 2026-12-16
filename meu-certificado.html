@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meu certificado</title>
-<link rel="stylesheet" href="estilo.css?v=20261214e">
-<script src="config.js?v=20261214e"></script>
-<script src="api.js?v=20261214e"></script>
+<link rel="stylesheet" href="estilo.css?v=20261216a">
+<script src="config.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
 <style>
   main.cert { margin-top: 20px; }
   .lista-cert { display: grid; gap: 10px; margin-top: 4px; }
@@ -100,7 +100,7 @@
 
   $("lista").addEventListener("click", (e) => {
     const b = e.target.closest("[data-i]"); if (!b) return;
-    try { localStorage.setItem("certificados_lote", JSON.stringify({ criado: new Date().toISOString(), itens: [UTIL.itemCertificado(certs[+b.dataset.i])] })); }
+    try { localStorage.setItem("certificados_lote", JSON.stringify({ criado: new Date().toISOString(), origem: "participante", itens: [UTIL.itemCertificado(certs[+b.dataset.i])] })); }
     catch { return alert("Não foi possível abrir o certificado neste navegador."); }
     location.href = "certificado.html?lote=1&t=" + Date.now();
   });

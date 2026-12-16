@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Credenciamento</title>
-<link rel="stylesheet" href="estilo.css?v=20261214e">
-<script src="config.js?v=20261214e"></script>
-<script src="api.js?v=20261214e"></script>
+<link rel="stylesheet" href="estilo.css?v=20261216a">
+<script src="config.js?v=20261216a"></script>
+<script src="api.js?v=20261216a"></script>
 <script src="lib/html5-qrcode.min.js"></script>
 <script src="lib/qrcode-generator.js"></script>
 <style>
@@ -80,6 +80,8 @@
   .div-opcoes label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
   .div-opcoes select { width: auto; padding: 7px 10px; }
   .blocos-email { display: flex; flex-wrap: wrap; gap: 8px; }
+  #acompStats { grid-template-columns: repeat(4, 1fr); margin: 4px 0 12px; }
+  @media (max-width: 640px) { #acompStats { grid-template-columns: repeat(2, 1fr); } }
   .tab-cert td { vertical-align: middle; } .tab-cert .acoes-l { white-space: nowrap; text-align: right; }
   .tab-cert .acoes-l .link { font-size: 13px; margin-left: 10px; }
   .regra-cert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--verde-claro); border-radius: 10px; padding: 12px; margin: 4px 0 12px; font-size: 14px; }
@@ -250,6 +252,25 @@
       </div>
       <p class="sub" id="divResumo" style="margin:10px 0 6px;font-size:14px"></p>
       <div class="blocos-email" id="divBlocos"></div>
+    </div>
+
+    <div class="bloco-cert divulgar" id="acompanhamento">
+      <div class="cab-bloco"><h3>Quem acessou os certificados</h3>
+        <button class="btn sec peq" type="button" id="btnAtualizarAcomp">Atualizar</button></div>
+      <p class="sub" style="margin:4px 0 10px">Acessos e downloads feitos pela própria pessoa na página Meu certificado. Certificados gerados pela equipe no painel não contam como acesso.</p>
+      <div class="stats" id="acompStats"></div>
+      <div class="div-opcoes">
+        <label>Mostrar
+          <select id="acompFiltro"><option value="">Todos</option><option value="baixou">Baixaram o PDF</option><option value="acessou">Acessaram, mas não baixaram</option><option value="nao">Ainda não acessaram</option></select>
+        </label>
+        <label>Tipo
+          <select id="acompTipo"><option value="">Todos</option><option value="participante">Participação</option><option value="mesa">Mesa</option><option value="equipe">Comissão</option></select>
+        </label>
+        <label style="flex:1;min-width:200px">Buscar<input type="text" id="acompBusca" placeholder="Nome ou e-mail" style="padding:7px 10px"></label>
+        <button class="btn sec peq" type="button" id="btnCopiaNaoAcessou">Copiar e-mails de quem não acessou</button>
+        <button class="btn peq" type="button" id="btnCSVAcomp">Baixar relatório (CSV)</button>
+      </div>
+      <div class="tabela" style="margin-top:10px"><table class="tab-cert"><thead><tr><th>Nome</th><th>Certificado</th><th>Situação</th><th>Primeiro acesso</th><th>Último download</th></tr></thead><tbody id="acompCorpo"></tbody></table></div>
 
     </div>
 
@@ -867,9 +888,10 @@
   async function carregarDivulgacao() {
     $("divResumo").textContent = "Carregando e-mails…"; $("divBlocos").innerHTML = "";
     try {
-      const [painel, regra] = await Promise.all([API.painel(sessao.pin), API.regraCertificado().catch(() => null)]);
+      const [painel, regra, emit] = await Promise.all([API.painel(sessao.pin), API.regraCertificado().catch(() => null), API.listarEmitidos(sessao.pin).catch(() => null)]);
       dados = painel; if (regra) preencheRegra(regra);
-      montaDestinatarios();
+      emitidos = emit;
+      montaDestinatarios(); montaAcompanhamento();
     } catch (err) {
       if (err.codigo === "PIN_INVALIDO") return alertaSessao();
       $("divResumo").textContent = "Não foi possível carregar a lista: " + err.message;
@@ -912,6 +934,69 @@
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     a.download = "emails-certificados-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+  };
+
+  // ---------- acompanhamento: quem acessou e baixou ----------
+  let emitidos = null, acompLinhas = [];
+  const SIT = { baixou: "Baixou o PDF", acessou: "Acessou, não baixou", nao: "Não acessou" };
+  const TIPO_CERT = { participante: "Participação", mesa: "Mesa", equipe: "Comissão" };
+  function montaAcompanhamento() {
+    if (!dados) return;
+    if (emitidos === null) {
+      $("acompStats").innerHTML = ""; $("acompCorpo").innerHTML = '<tr><td colspan="5" class="sub" style="padding:14px">Não foi possível carregar os acessos. Se for o primeiro uso, rode o arquivo supabase-acessos.sql no SQL Editor do Supabase.</td></tr>';
+      return;
+    }
+    const porRef = new Map(emitidos.map((e) => [e.tipo + ":" + e.ref, e]));
+    const linhas = new Map();
+    const add = (tipo, ref, nome, email) => {
+      const e = porRef.get(tipo + ":" + ref) || {};
+      const sit = e.downloads > 0 ? "baixou" : e.acessos > 0 ? "acessou" : "nao";
+      linhas.set(tipo + ":" + ref, { tipo, nome: e.nome || nome, email: e.email || email || "", sit,
+        acessos: e.acessos || 0, downloads: e.downloads || 0, primeiro: e.primeiro_acesso, ultimoDown: e.ultimo_download, codigo: e.codigo || "" });
+    };
+    if (dados.sessoes) relatorioLinhas().filter(aptoCert).forEach((r) => add("participante", r.codigo, r.nome, r.email));
+    avulsos.forEach((x) => add(x.tipo, String(x.id), x.nome, x.email));
+    emitidos.forEach((e) => { if (!linhas.has(e.tipo + ":" + e.ref)) add(e.tipo, e.ref, e.nome, e.email); });
+    acompLinhas = [...linhas.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const n = (s) => acompLinhas.filter((l) => l.sit === s).length;
+    $("acompStats").innerHTML = `<div class="stat"><b>${acompLinhas.length}</b><span>certificados disponíveis</span></div>
+      <div class="stat"><b>${n("baixou")}</b><span>baixaram o PDF</span></div>
+      <div class="stat"><b>${n("acessou") + n("baixou")}</b><span>acessaram a página</span></div>
+      <div class="stat"><b>${n("nao")}</b><span>ainda não acessaram</span></div>`;
+    desenhaAcompanhamento();
+  }
+  function acompVisiveis() {
+    const f = $("acompFiltro").value, t = $("acompTipo").value, q = $("acompBusca").value.trim().toLowerCase();
+    return acompLinhas.filter((l) => (!f || l.sit === f) && (!t || l.tipo === t) && (!q || (l.nome + " " + l.email).toLowerCase().includes(q)));
+  }
+  function desenhaAcompanhamento() {
+    const vis = acompVisiveis();
+    $("acompCorpo").innerHTML = vis.map((l) => `<tr>
+        <td><b>${esc(l.nome)}</b><br><small>${esc(l.email || "sem e-mail")}</small></td>
+        <td>${esc(TIPO_CERT[l.tipo] || l.tipo)}</td>
+        <td><span class="selo ${l.sit === "baixou" ? "ok" : l.sit === "acessou" ? "aberta" : "pend"}">${SIT[l.sit]}</span>${l.downloads > 1 ? `<br><small>${l.downloads} downloads</small>` : ""}</td>
+        <td><small>${esc(UTIL.dataHora(l.primeiro) || "—")}</small></td>
+        <td><small>${esc(UTIL.dataHora(l.ultimoDown) || "—")}</small></td></tr>`).join("")
+      || '<tr><td colspan="5" class="sub" style="padding:14px">Ninguém nesta lista.</td></tr>';
+  }
+  ["acompFiltro", "acompTipo"].forEach((id) => $(id).addEventListener("change", desenhaAcompanhamento));
+  $("acompBusca").addEventListener("input", desenhaAcompanhamento);
+  $("btnAtualizarAcomp").onclick = async () => { await carregarAvulsos(); carregarDivulgacao(); };
+  $("btnCopiaNaoAcessou").onclick = (e) => {
+    const emails = [...new Set(acompLinhas.filter((l) => l.sit === "nao" && l.email).map((l) => l.email.toLowerCase()))];
+    if (!emails.length) return alert("Todos já acessaram (ou não há e-mails cadastrados).");
+    copiar(emails.join($("divSep").value), e.target, "Copiar e-mails de quem não acessou");
+  };
+  $("btnCSVAcomp").onclick = () => {
+    const vis = acompVisiveis(); if (!vis.length) return;
+    const cel = (v) => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const dt = (v) => v ? new Date(v).toLocaleString("pt-BR") : "";
+    const csv = "\uFEFF" + [["Nome", "E-mail", "Certificado", "Situação", "Acessos", "Downloads", "Primeiro acesso", "Último download", "Código"]]
+      .concat(vis.map((l) => [l.nome, l.email, TIPO_CERT[l.tipo] || l.tipo, SIT[l.sit], l.acessos, l.downloads, dt(l.primeiro), dt(l.ultimoDown), l.codigo]))
+      .map((r) => r.map(cel).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "acessos-certificados-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
   };
 
   if (sessao) entrar();
